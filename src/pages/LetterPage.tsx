@@ -98,6 +98,14 @@ function Editor({ doc }: { doc: LetterDoc }) {
         </div>
 
         <div className={`min-w-0 flex-col gap-3 lg:flex lg:h-[calc(100vh-11rem)] ${view === 'preview' ? 'flex' : 'hidden'}`}>
+          <div className="flex justify-end">
+            <div>
+              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={!data.fullName.trim() ? t('Isi nama lengkap di CV dulu', 'Add your full name in the CV first') : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')} />
+            </div>
+          </div>
+          <details className="max-h-[55%] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
+            <summary className="cursor-pointer text-sm font-bold">{t('Atur tampilan', 'Appearance')}</summary>
+            <div className="mt-3 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => patch(doc.id, { paper: e.target.value as Paper })} className="border border-slate-200 bg-white px-3 py-2 text-sm">
               {Object.keys(papers).map((p) => <option key={p}>{p}</option>)}
@@ -106,11 +114,10 @@ function Editor({ doc }: { doc: LetterDoc }) {
               <option value="id">{t('Surat: Indonesia', 'Letter: Indonesian')}</option>
               <option value="en">{t('Surat: Inggris', 'Letter: English')}</option>
             </select>
-            <div className="ml-auto">
-              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={!data.fullName.trim() ? t('Isi nama lengkap di CV dulu', 'Add your full name in the CV first') : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')} />
-            </div>
           </div>
-          <StylePanel target="letter" />
+            <StylePanel target="letter" />
+            </div>
+          </details>
           <PdfPreview doc={pdf} />
         </div>
       </div>

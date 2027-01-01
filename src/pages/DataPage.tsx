@@ -174,6 +174,7 @@ export default function DataPage({ id }: { id: string }) {
   const go = (next: number) => {
     setStep(next)
     body.current?.scrollTo(0, 0)
+    if (window.innerWidth < 1024) body.current?.scrollIntoView()
   }
   const skillFields = [['skills', 'Hard skill'], ['softSkills', 'Soft skill'], ['tools', 'Software & Tools']] as const
 
@@ -197,7 +198,7 @@ export default function DataPage({ id }: { id: string }) {
   }
 
   return (
-    <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white sm:grid-cols-[170px_1fr] lg:h-[calc(100vh-11rem)]">
+    <div className="grid overflow-clip rounded-2xl border border-slate-200 bg-white sm:grid-cols-[170px_1fr] lg:h-[calc(100vh-11rem)]">
       <aside className="flex gap-1 overflow-x-auto bg-slate-50 p-3 sm:flex-col">
         {tabs.map((tab, i) => (
           <button key={i} type="button" onClick={() => go(i)}
@@ -207,7 +208,7 @@ export default function DataPage({ id }: { id: string }) {
         ))}
       </aside>
 
-      <div ref={body} className="min-h-0 space-y-5 overflow-y-auto p-6">
+      <div ref={body} className="min-h-0 scroll-mt-20 space-y-5 p-6 lg:overflow-y-auto">
         <div>
           <p className="mb-1 text-xs text-slate-500">{t('Kelengkapan CV', 'CV completeness')}: {percent}%</p>
           <div className="h-1.5 rounded-full bg-slate-100"><div className="h-full rounded-full bg-teal-600 transition-all" style={{ width: `${percent}%` }} /></div>
@@ -248,7 +249,7 @@ export default function DataPage({ id }: { id: string }) {
             <Chips value={values[name] ?? ''} options={skillOptions[name]} onChange={(v) => setValue(name, v)} />
           </div>
         ))}
-        <div className="flex justify-between border-t border-slate-100 pt-4">
+        <div className="flex justify-between border-t border-slate-100 bg-white pt-4 max-lg:sticky max-lg:bottom-0 max-lg:pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           <button type="button" className={ghost} disabled={step === 0} onClick={() => go(step - 1)}>← {t('Kembali', 'Back')}</button>
           {step < tabs.length - 1 && (
             <button type="button" onClick={() => go(step + 1)} className="rounded-lg bg-teal-700 px-5 py-2 text-sm font-medium text-white">{t('Lanjut', 'Next')} →</button>

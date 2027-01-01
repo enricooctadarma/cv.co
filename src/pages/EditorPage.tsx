@@ -41,6 +41,14 @@ function Editor({ doc }: { doc: CvDoc }) {
           <DataPage key={version} id={doc.id} />
         </div>
         <div className={`min-w-0 flex-col gap-3 lg:flex lg:h-[calc(100vh-11rem)] ${view === 'preview' ? 'flex' : 'hidden'}`}>
+          <div className="flex justify-end">
+            <div>
+              <DownloadButton doc={pdf} fileName={`CV - ${data.fullName}.pdf`} missing={data.fullName.trim() ? '' : t('Isi nama lengkap dulu', 'Add your full name first')} />
+            </div>
+          </div>
+          <details className="max-h-[55%] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
+            <summary className="cursor-pointer text-sm font-bold">{t('Atur tampilan', 'Appearance')}</summary>
+            <div className="mt-3 space-y-3">
           <TemplatePicker value={template} onChange={(next) => patch(doc.id, { template: next })} />
           <div className="flex flex-wrap items-center gap-2">
             <select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => patch(doc.id, { paper: e.target.value as Paper })} className={select}>
@@ -50,11 +58,10 @@ function Editor({ doc }: { doc: CvDoc }) {
               <option value="id">{t('CV: Indonesia', 'CV: Indonesian')}</option>
               <option value="en">{t('CV: Inggris', 'CV: English')}</option>
             </select>
-            <div className="ml-auto">
-              <DownloadButton doc={pdf} fileName={`CV - ${data.fullName}.pdf`} missing={data.fullName.trim() ? '' : t('Isi nama lengkap dulu', 'Add your full name first')} />
-            </div>
           </div>
-          <StylePanel target={template} />
+            <StylePanel target={template} />
+            </div>
+          </details>
           <PdfPreview doc={pdf} />
         </div>
       </div>

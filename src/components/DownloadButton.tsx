@@ -33,7 +33,7 @@ export default function DownloadButton({ doc, fileName, missing }: Props) {
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="flex gap-2">
-        <button type="button" onClick={() => setPreview(true)} className="border border-slate-200 bg-white px-4 py-2 text-sm">
+        <button type="button" onClick={() => setPreview(true)} className="border border-slate-200 bg-white px-4 py-2 text-sm lg:hidden">
           {t('Pratinjau', 'Preview')}
         </button>
         <button type="button" onClick={download} disabled={!!missing || busy}
