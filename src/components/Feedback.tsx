@@ -11,7 +11,7 @@ const useFeedback = create<{ toasts: Toast[]; dialog: Dialog | null }>()(() => (
 export function toast(text: string, type: Toast['type'] = 'success') {
   const id = crypto.randomUUID()
   useFeedback.setState((s) => ({ toasts: [...s.toasts.slice(-2), { id, text, type }] }))
-  window.setTimeout(() => useFeedback.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })), 3500)
+  window.setTimeout(() => useFeedback.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })), 2000)
 }
 
 const ask = (dialog: Omit<Dialog, 'done'>) =>
@@ -73,25 +73,19 @@ const tones = {
 }
 
 export default function Feedback() {
-  const t = useT()
   const { toasts, dialog } = useFeedback()
-  const titles = { success: t('Berhasil', 'Success'), error: t('Gagal', 'Failed'), info: t('Info', 'Info') }
 
   return (
     <>
       {dialog && <DialogBox dialog={dialog} />}
-      <div role="status" className="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-3 px-4">
+      <div role="status" className="pointer-events-none fixed inset-x-0 top-3 z-50 flex flex-col items-center gap-2 px-4">
         {toasts.map((x) => (
-          <div key={x.id} className="toast relative flex w-full max-w-sm items-center gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 text-slate-800 shadow-2xl"
-            style={{ borderLeft: `5px solid ${tones[x.type].color}` }}>
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-white" style={{ background: tones[x.type].color }}>
-              <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d={tones[x.type].path} /></svg>
+          <div key={x.id} className="toast relative flex max-w-xs items-center gap-2 overflow-hidden rounded-lg border border-slate-200 bg-white py-2 pl-2.5 pr-3.5 text-slate-800 shadow-lg">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full text-white" style={{ background: tones[x.type].color }}>
+              <svg aria-hidden viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d={tones[x.type].path} /></svg>
             </span>
-            <div className="min-w-0">
-              <p className="text-sm font-bold">{titles[x.type]}</p>
-              <p className="text-sm text-slate-500">{x.text}</p>
-            </div>
-            <span className="toast-bar absolute bottom-0 left-0 h-1" style={{ background: tones[x.type].color }} />
+            <p className="min-w-0 text-xs font-medium">{x.text}</p>
+            <span className="toast-bar absolute bottom-0 left-0 h-0.5" style={{ background: tones[x.type].color }} />
           </div>
         ))}
       </div>

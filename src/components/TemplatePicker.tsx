@@ -37,7 +37,7 @@ export default function TemplatePicker({ value, onChange }: { value: Template; o
     <div role="group" aria-label={t('Pilih template', 'Choose template')} className="flex gap-2">
       {options.map(([id, name]) => (
         <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)} className="text-center text-xs">
-          <div aria-hidden className={`h-20 w-14 overflow-hidden rounded-md border-2 bg-white ${value === id ? 'border-teal-700' : 'border-slate-200'}`}>
+          <div aria-hidden className={`h-20 w-14 overflow-hidden rounded-md border bg-white ${value === id ? 'border-teal-700' : 'border-slate-200'}`}>
             <Thumb id={id} />
           </div>
           <span className={value === id ? 'font-bold text-teal-700' : 'text-slate-500'}>{name}</span>

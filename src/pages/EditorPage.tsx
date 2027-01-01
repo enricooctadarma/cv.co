@@ -9,7 +9,7 @@ import ViewToggle, { type View } from '../components/ViewToggle'
 import { useDebounce } from '../hooks/useDebounce'
 import { useT } from '../i18n'
 import CvDocument from '../pdf/CvDocument'
-import { useDocs, type CvDoc } from '../store/useDocs'
+import { findDoc, useDocs, type CvDoc } from '../store/useDocs'
 import { papers, usePrefs, type Lang, type Paper } from '../store/usePrefs'
 import DataPage from './DataPage'
 
@@ -59,7 +59,7 @@ function Editor({ doc }: { doc: CvDoc }) {
 
 export default function EditorPage() {
   const { id } = useParams()
-  const doc = useDocs((s) => s.docs.find((d) => d.id === id))
+  const doc = useDocs((s) => findDoc(s.docs, id))
   if (doc?.kind !== 'cv') return <Navigate to="/dashboard" replace />
   return <Editor key={doc.id} doc={doc} />
 }
