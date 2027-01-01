@@ -17,6 +17,7 @@ export default function PrivacyPage() {
     [t('Ringkasan AI', 'AI summary'), t('Jika kamu memakai tombol AI, data profesi, pengalaman, pendidikan, dan keahlian dikirim ke Google Gemini.', 'If you use the AI button, your job title, experience, education, and skills are sent to Google Gemini.')],
     [t('Layanan pihak ketiga', 'Third-party services'), t('Web ini memakai Google Firebase untuk login dan database, Google Gemini untuk ringkasan AI, Google Fonts untuk huruf, dan Vercel untuk hosting. Layanan tersebut punya kebijakan privasi sendiri.', 'This site uses Google Firebase for sign-in and database, Google Gemini for AI summaries, Google Fonts for typefaces, and Vercel for hosting. Each has its own privacy policy.')],
     [t('Menghapus data', 'Deleting your data'), t('Buka Pengaturan akun lalu pilih hapus akun. File PDF atau cadangan yang sudah kamu unduh tetap ada di perangkatmu.', 'Open Account settings and delete your account. PDFs or backups you downloaded stay on your device.')],
+    [t('Token', 'Tokens'), t('Saldo token disimpan terpisah dari dokumenmu. Saldo dan sidik (hash) email tetap tersimpan setelah akun dihapus, agar token starter tidak bisa diklaim dua kali.', 'Your token balance is stored separately from your documents. The balance and a hash of your email are kept after account deletion, so starter tokens cannot be claimed twice.')],
   ]
 
   return (
