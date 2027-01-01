@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 
-export function Typing({ text }: { text: string }) {
+export function Typing({ texts }: { texts: string[] }) {
   const [step, setStep] = useState(0)
   const hold = 20
-  const cycle = text.length * 2 + hold
-  const position = step % cycle
-  const length = position <= text.length ? position : Math.min(text.length, cycle - position)
+  let position = step % texts.reduce((sum, x) => sum + x.length * 2 + hold, 0)
+  let index = 0
+  while (position >= texts[index].length * 2 + hold) position -= texts[index++].length * 2 + hold
+  const text = texts[index]
+  const length = position <= text.length ? position : Math.min(text.length, text.length * 2 + hold - position)
 
   useEffect(() => {
     const timer = window.setInterval(() => setStep((s) => s + 1), 110)

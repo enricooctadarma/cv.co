@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { useT } from '../i18n'
 import { toast } from './Feedback'
 
-type Props = { doc: Parameters<typeof pdf>[0]; fileName: string; disabled?: boolean }
+type Props = { doc: Parameters<typeof pdf>[0]; fileName: string; missing?: string }
 
-export default function DownloadButton({ doc, fileName, disabled }: Props) {
+export default function DownloadButton({ doc, fileName, missing }: Props) {
   const t = useT()
   const [busy, setBusy] = useState(false)
 
@@ -28,9 +28,12 @@ export default function DownloadButton({ doc, fileName, disabled }: Props) {
   }
 
   return (
-    <button type="button" onClick={download} disabled={disabled || busy}
-      className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
-      {busy ? t('Menyiapkan...', 'Preparing...') : t('Unduh PDF', 'Download PDF')}
-    </button>
+    <div className="flex flex-col items-end gap-1">
+      <button type="button" onClick={download} disabled={!!missing || busy}
+        className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
+        {busy ? t('Menyiapkan...', 'Preparing...') : t('Unduh PDF', 'Download PDF')}
+      </button>
+      {missing && <p className="text-xs text-amber-600">{missing}</p>}
+    </div>
   )
 }

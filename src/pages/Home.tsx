@@ -6,7 +6,7 @@ import { confirmDialog, promptDialog, toast } from '../components/Feedback'
 import { Rotating, Typing } from '../components/TextEffects'
 import { auth } from '../firebase'
 import { useT } from '../i18n'
-import { maxDocs, modified, useDocs, type Doc } from '../store/useDocs'
+import { docPath, maxDocs, modified, useDocs, type Doc } from '../store/useDocs'
 
 function SampleCv() {
   const t = useT()
@@ -87,7 +87,7 @@ export function Dashboard() {
   const t = useT()
   const { docs, add, patch, remove } = useDocs()
   const [filter, setFilter] = useState<'all' | Doc['kind']>('all')
-  const [modal, setModal] = useState<{ kind: Doc['kind']; doc?: Doc } | null>(null)
+  const [modal, setModal] = useState<Doc['kind'] | null>(null)
   const shown = docs.filter((d) => filter === 'all' || d.kind === filter).sort((a, b) => b.updatedAt - a.updatedAt)
   const full = docs.length >= maxDocs
   const button = 'rounded-lg border border-slate-200 px-3 py-1.5 text-xs'
@@ -113,11 +113,11 @@ export function Dashboard() {
     <div className="fade-up mx-auto max-w-5xl space-y-6 py-6">
       <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-teal-800 to-slate-900 p-8 text-white">
         <div className="mr-auto">
-          <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing text={`${t('Halo', 'Hello')}, ${auth.currentUser?.displayName?.split(' ')[0] ?? ''}`} /></h1>
+          <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing texts={[t('Halo', 'Hello'), 'Hi', 'Welcome'].map((word) => `${word}, ${auth.currentUser?.displayName?.split(' ')[0] ?? ''}`)} /></h1>
           <p className="mt-2 text-teal-100">{t('Lanjutkan draf atau buat dokumen baru.', 'Continue a draft or create a new document.')}</p>
         </div>
-        <button type="button" disabled={full} onClick={() => setModal({ kind: 'cv' })} className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>
-        <button type="button" disabled={full} onClick={() => setModal({ kind: 'letter' })} className="rounded-full border border-white/60 px-5 py-2.5 text-sm font-bold disabled:opacity-40">+ {t('Surat lamaran', 'Cover letter')}</button>
+        <button type="button" disabled={full} onClick={() => setModal('cv')} className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>
+        <button type="button" disabled={full} onClick={() => setModal('letter')} className="rounded-full border border-white/60 px-5 py-2.5 text-sm font-bold disabled:opacity-40">+ {t('Surat lamaran', 'Cover letter')}</button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -139,7 +139,7 @@ export function Dashboard() {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {shown.map((doc) => (
           <li key={doc.id} className="lift flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
-            <button type="button" onClick={() => setModal({ kind: doc.kind, doc })} className="text-left">
+            <Link to={docPath(doc)} className="block text-left">
               <span className="flex items-center gap-2 text-xs font-medium">
                 <span className="rounded-full bg-teal-50 px-2.5 py-1 text-teal-800">{doc.kind === 'cv' ? 'CV' : t('Surat', 'Letter')}</span>
                 <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">{t('Draf', 'Draft')}</span>
@@ -147,7 +147,8 @@ export function Dashboard() {
               <span className="mt-3 block truncate font-bold">{doc.name}</span>
               <span className="mt-1 block text-xs text-slate-500">{t('Terakhir diubah', 'Last modified')}: {modified(doc.updatedAt, t('id', 'en') as 'id' | 'en')}</span>
               <span className="block text-xs text-slate-400">ID: {doc.id.slice(0, 8)}</span>
-            </button>
+              <span className="mt-3 block text-sm font-bold text-teal-700">{t('Buka di editor', 'Open in editor')} →</span>
+            </Link>
             <div className="mt-4 flex gap-1.5 border-t border-slate-100 pt-3">
               <button type="button" disabled={full} onClick={() => duplicate(doc)} className={`${button} disabled:opacity-40`}>{t('Duplikat', 'Duplicate')}</button>
               <button type="button" onClick={() => rename(doc)} className={button}>{t('Ganti nama', 'Rename')}</button>
@@ -157,7 +158,7 @@ export function Dashboard() {
         ))}
       </ul>
 
-      {modal && <DocModal kind={modal.kind} doc={modal.doc} onClose={() => setModal(null)} />}
+      {modal && <DocModal kind={modal} onClose={() => setModal(null)} />}
     </div>
   )
 }

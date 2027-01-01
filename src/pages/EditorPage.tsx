@@ -46,7 +46,7 @@ function Editor({ doc }: { doc: CvDoc }) {
               <option value="en">{t('CV: Inggris', 'CV: English')}</option>
             </select>
             <div className="ml-auto">
-              <DownloadButton doc={pdf} fileName={`CV - ${data.fullName}.pdf`} disabled={!data.fullName.trim()} />
+              <DownloadButton doc={pdf} fileName={`CV - ${data.fullName}.pdf`} missing={data.fullName.trim() ? '' : t('Isi nama lengkap dulu', 'Add your full name first')} />
             </div>
           </div>
           <StylePanel target={template} />

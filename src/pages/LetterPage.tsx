@@ -45,6 +45,9 @@ function Editor({ doc }: { doc: LetterDoc }) {
     const html = preview.body.startsWith('<') ? preview.body : toHtml(preview.body.split(/\n\s*\n/))
     return <LetterDocument data={data} info={{ ...preview, body: html }} paper={paper} lang={lang} look={look} />
   }, [data, preview, paper, lang, look])
+  const missing = !data.fullName.trim()
+    ? t('Isi nama lengkap di CV dulu', 'Add your full name in the CV first')
+    : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')
 
   const createDraft = async () => {
     if (info.body && !(await confirmDialog(t('Ganti isi surat yang sekarang?', 'Replace the current letter?'), true))) return
@@ -107,7 +110,7 @@ function Editor({ doc }: { doc: LetterDoc }) {
               <option value="en">{t('Surat: Inggris', 'Letter: English')}</option>
             </select>
             <div className="ml-auto">
-              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} disabled={!data.fullName.trim() || !info.body} />
+              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={missing} />
             </div>
           </div>
           <StylePanel target="letter" />
