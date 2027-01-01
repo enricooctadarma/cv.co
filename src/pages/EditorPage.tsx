@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
+import CvTools from '../components/CvTools'
 import DocHeader from '../components/DocHeader'
 import DownloadButton from '../components/DownloadButton'
 import PdfPreview from '../components/PdfPreview'
@@ -18,6 +19,7 @@ const select = 'border border-slate-200 bg-white px-3 py-2 text-sm'
 function Editor({ doc }: { doc: CvDoc }) {
   const t = useT()
   const [view, setView] = useState<View>('edit')
+  const [version, setVersion] = useState(0)
   const patch = useDocs((s) => s.patch)
   const data = useDebounce(doc.data)
   const { line, styles, simple } = usePrefs()
@@ -34,7 +36,10 @@ function Editor({ doc }: { doc: CvDoc }) {
       <DocHeader doc={doc} />
       <ViewToggle view={view} onChange={setView} />
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
-        <div className={view === 'edit' ? 'min-w-0' : 'hidden lg:block'}><DataPage id={doc.id} /></div>
+        <div className={view === 'edit' ? 'min-w-0' : 'hidden lg:block'}>
+          <CvTools doc={doc} onApply={() => setVersion((v) => v + 1)} />
+          <DataPage key={version} id={doc.id} />
+        </div>
         <div className={`min-w-0 flex-col gap-3 lg:flex lg:h-[calc(100vh-11rem)] ${view === 'preview' ? 'flex' : 'hidden'}`}>
           <TemplatePicker value={template} onChange={(next) => patch(doc.id, { template: next })} />
           <div className="flex flex-wrap items-center gap-2">

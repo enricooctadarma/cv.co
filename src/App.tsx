@@ -5,6 +5,7 @@ import Layout from './components/Layout'
 import RequireAuth from './components/RequireAuth'
 import { Dashboard, Welcome } from './pages/Home'
 import { usePrefs } from './store/usePrefs'
+import PrivacyPage from './pages/PrivacyPage'
 
 const EditorPage = lazy(() => import('./pages/EditorPage'))
 const LetterPage = lazy(() => import('./pages/LetterPage'))
@@ -25,6 +26,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route index element={<Welcome />} />
+        <Route path="privasi" element={<PrivacyPage />} />
         <Route element={<RequireAuth><Layout /></RequireAuth>}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="cv/:id" element={load(<EditorPage />)} />

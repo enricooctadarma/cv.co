@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useT } from '../i18n'
 import { usePrefs } from '../store/usePrefs'
 
@@ -33,9 +34,11 @@ export function ThemeSwitch() {
 }
 
 export function Footer() {
+  const t = useT()
   return (
     <footer className="p-6 text-center text-xs text-slate-500">
-      © 2026 All rights reserved. Built by Enrico Octadarma.
+      © {new Date().getFullYear()} All rights reserved. Built by Enrico Octadarma.{' '}
+      <Link to="/privasi" className="underline">{t('Kebijakan Privasi', 'Privacy Policy')}</Link>
     </footer>
   )
 }

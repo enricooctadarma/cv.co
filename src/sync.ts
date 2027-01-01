@@ -21,6 +21,11 @@ async function push(uid: string) {
   window.clearTimeout(timer)
   const sent = version
   const body = JSON.parse(JSON.stringify({ docs: useDocs.getState().docs, prefs: usePrefs.getState() }))
+  if (new Blob([JSON.stringify(body)]).size > 950_000) {
+    useSync.setState({ status: 'error' })
+    toast(usePrefs.getState().lang === 'id' ? 'Data terlalu besar. Hapus beberapa dokumen atau foto.' : 'Data is too large. Remove some documents or photos.', 'error')
+    return
+  }
   try {
     await setDoc(ref(uid), body)
     if (sent !== version) return
