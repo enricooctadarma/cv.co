@@ -1,11 +1,44 @@
 import { useState } from 'react'
 import { useT } from '../i18n'
 import { fontNames } from '../pdf/fonts'
-import { defaultStyles, usePrefs, type Line, type Part, type TextStyle } from '../store/usePrefs'
+import { defaultSimple, defaultStyles, usePrefs, type Line, type Part, type Simple, type Target, type TextStyle } from '../store/usePrefs'
 
 const select = 'border border-slate-200 bg-white px-3 py-1.5 text-sm'
 
-export default function StylePanel() {
+function SimplePanel({ target }: { target: Target }) {
+  const t = useT()
+  const { simple, set } = usePrefs()
+  const value = { ...defaultSimple[target], ...simple[target] }
+  const update = (change: Partial<Simple>) => set({ simple: { ...simple, [target]: { ...value, ...change } } })
+  const colorName = target === 'letter' ? t('Warna teks', 'Text color') : t('Warna judul', 'Heading color')
+
+  return (
+    <details className="rounded-xl border border-slate-200 bg-white p-3">
+      <summary className="cursor-pointer text-sm font-bold">{t('Gaya teks', 'Text style')}</summary>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <select aria-label="Font" value={value.font} onChange={(e) => update({ font: e.target.value })} className={select}>
+          <option value="">{t('Font bawaan', 'Default font')}</option>
+          {Object.entries(fontNames).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+        </select>
+        <select aria-label={t('Ukuran', 'Size')} value={value.size} onChange={(e) => update({ size: Number(e.target.value) })} className={select}>
+          <option value={0}>{t('Ukuran bawaan', 'Default size')}</option>
+          {[9, 9.5, 10, 10.5, 11, 11.5, 12].map((n) => <option key={n} value={n}>{n} pt</option>)}
+        </select>
+        <label className="flex items-center gap-2 text-xs text-slate-500">
+          {colorName}
+          <input type="color" value={value.color || (target === 'letter' ? '#000000' : '#115e59')} onChange={(e) => update({ color: e.target.value })} className="h-8 w-10" />
+        </label>
+        <button type="button" onClick={() => update(defaultSimple[target])} className="px-2 text-xs text-slate-500">Reset</button>
+      </div>
+    </details>
+  )
+}
+
+export default function StylePanel({ target }: { target: Target | 'resume' }) {
+  return target === 'resume' ? <ResumePanel /> : <SimplePanel key={target} target={target} />
+}
+
+function ResumePanel() {
   const t = useT()
   const { styles, line, set } = usePrefs()
   const [part, setPart] = useState<Part>('name')

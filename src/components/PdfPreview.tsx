@@ -12,7 +12,7 @@ function watermark(canvas: HTMLCanvasElement) {
   ctx.font = 'bold 90px sans-serif'
   ctx.textAlign = 'center'
   ctx.fillStyle = 'rgba(15, 118, 110, 0.14)'
-  for (const y of [-500, 0, 500]) ctx.fillText('PRATINJAU CV.co', 0, y)
+  for (const y of [-500, 0, 500]) ctx.fillText('PRATINJAU CV.Enrico', 0, y)
 }
 
 export default function PdfPreview({ doc }: { doc: Parameters<typeof pdf>[0] }) {

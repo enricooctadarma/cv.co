@@ -22,7 +22,15 @@ export const defaultStyles: Record<Part, TextStyle> = {
   body: base,
 }
 
+export type Target = 'modern' | 'ats' | 'letter'
+// Kosong atau 0 berarti memakai bawaan template
+export type Simple = { font: string; size: number; color: string }
+const plainStyle: Simple = { font: '', size: 0, color: '' }
+export const defaultSimple: Record<Target, Simple> = { modern: plainStyle, ats: plainStyle, letter: plainStyle }
+
 type Prefs = {
+  theme: 'light' | 'dark'
+  cvLang: Lang; simple: Record<Target, Simple>
   paper: Paper; template: Template; lang: Lang; line: Line
   styles: Record<Part, TextStyle>
   set: (p: Partial<Prefs>) => void
@@ -30,7 +38,7 @@ type Prefs = {
 
 export const usePrefs = create<Prefs>()(
   persist(
-    (set) => ({ paper: 'A4', template: 'resume', lang: 'id', line: 'solid', styles: defaultStyles, set: (p) => set(p) }),
+    (set) => ({ theme: 'light', paper: 'A4', template: 'resume', lang: 'id', cvLang: 'id', simple: defaultSimple, line: 'solid', styles: defaultStyles, set: (p) => set(p) }),
     { name: 'cv_co_prefs' },
   ),
 )

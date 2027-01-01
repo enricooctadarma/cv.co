@@ -2,6 +2,7 @@ import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/
 import type { ReactNode } from 'react'
 import { papers, usePrefs, type Lang, type Paper, type TextStyle } from '../store/usePrefs'
 import type { CvData, Experience } from '../types/cv'
+import { formatMonth } from './dates'
 import './fonts'
 import { asHtml, richPdf } from './richPdf'
 
@@ -67,7 +68,7 @@ export default function ResumeDocument({ data, paper, lang }: { data: CvData; pa
     </View>
   )
 
-  const month = (m: string) => new Date(`${m}-01T00:00`).toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })
+  const month = (m: string) => formatMonth(m, t.locale)
   const range = (a?: string, b?: string) => (a ? `${month(a)} – ${b ? month(b) : t.now}` : b ? month(b) : '')
   const of = (category: string) => data.experiences.filter((e) => (e.category || '') === category)
   const links = [data.linkedin, ...data.website.split(',')].map((l) => l.trim()).filter(Boolean)

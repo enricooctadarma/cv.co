@@ -1,8 +1,10 @@
 import { EditorContent, useEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { useEffect } from 'react'
+import { useT } from '../i18n'
 
 export default function RichEditor({ value, onChange }: { value: string; onChange: (html: string) => void }) {
+  const t = useT()
   const editor = useEditor({
     extensions: [StarterKit.configure({ heading: false })],
     content: value,
@@ -21,10 +23,10 @@ export default function RichEditor({ value, onChange }: { value: string; onChang
     ['B', () => run().toggleBold().run(), editor.isActive('bold')],
     ['I', () => run().toggleItalic().run(), editor.isActive('italic')],
     ['U', () => run().toggleUnderline().run(), editor.isActive('underline')],
-    ['• List', () => run().toggleBulletList().run(), editor.isActive('bulletList')],
-    ['1. List', () => run().toggleOrderedList().run(), editor.isActive('orderedList')],
-    ['Undo', () => run().undo().run()],
-    ['Redo', () => run().redo().run()],
+    [t('• Daftar', '• List'), () => run().toggleBulletList().run(), editor.isActive('bulletList')],
+    [t('1. Daftar', '1. List'), () => run().toggleOrderedList().run(), editor.isActive('orderedList')],
+    [t('Urungkan', 'Undo'), () => run().undo().run()],
+    [t('Ulangi', 'Redo'), () => run().redo().run()],
   ]
 
   return (

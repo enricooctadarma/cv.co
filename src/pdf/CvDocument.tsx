@@ -1,7 +1,8 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
-import { papers, type Lang, type Paper } from '../store/usePrefs'
+import { papers, type Lang, type Paper, type Simple } from '../store/usePrefs'
 import type { CvData } from '../types/cv'
+import { formatMonth } from './dates'
 import ResumeDocument from './ResumeDocument'
 import { asHtml, richPdf } from './richPdf'
 
@@ -29,23 +30,28 @@ const s = StyleSheet.create({
   muted: { color: '#6b7280' },
 })
 
-function Block({ title, show, children }: { title: string; show: unknown; children: ReactNode }) {
-  if (!show) return null
-  return <View><Text style={s.heading} minPresenceAhead={40}>{title}</Text>{children}</View>
-}
+type BlockProps = { title: string; show: unknown; children: ReactNode }
 
-export default function CvDocument({ data, template = 'modern', paper = 'A4', lang = 'id' }: {
-  data: CvData; template?: Template; paper?: Paper; lang?: Lang
+export default function CvDocument({ data, template = 'modern', paper = 'A4', lang = 'id', look }: {
+  data: CvData; template?: Template; paper?: Paper; lang?: Lang; look?: Simple
 }) {
   if (template === 'resume') return <ResumeDocument data={data} paper={paper} lang={lang} />
 
   const t = labels[lang]
   const modern = template === 'modern'
-  const month = (m: string) => new Date(`${m}-01T00:00`).toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })
+  const month = (m: string) => formatMonth(m, t.locale)
+  const size = look?.size || 10
+  const scale = size / 10
+  const accent = look?.color || teal
+  const page = { ...s.page, fontSize: size, ...(look?.font && { fontFamily: look.font }) }
+  const heading = { ...s.heading, fontSize: 11.5 * scale, color: accent }
   const range = (a?: string, b?: string) => (a ? `${month(a)} - ${b ? month(b) : t.now}` : b ? month(b) : '')
   const location = [data.address, data.province, data.postalCode].filter(Boolean).join(', ')
   const contacts = [data.email, data.phone, location, data.linkedin, data.website].filter(Boolean)
   const photo = !!data.photo && <Image src={data.photo} style={modern ? [s.photo, s.center] : s.photo} />
+
+  const Block = ({ title, show, children }: BlockProps) =>
+    show ? <View><Text style={heading} minPresenceAhead={40}>{title}</Text>{children}</View> : null
 
   const entry = (key: string, title: string, right: string, sub: string, html = '') => (
     <View key={key} style={s.item}>
@@ -71,7 +77,7 @@ export default function CvDocument({ data, template = 'modern', paper = 'A4', la
 
   const content = (
     <>
-      <Text style={s.name}>{data.fullName}</Text>
+      <Text style={[s.name, { fontSize: 22 * scale, color: accent }]}>{data.fullName}</Text>
       {!!data.headline && <Text>{data.headline}</Text>}
       {!modern && <Text style={s.muted}>{contacts.join(' | ')}</Text>}
       <Block title={t.summary} show={asHtml(data.summary)}>{richPdf(asHtml(data.summary))}</Block>
@@ -89,7 +95,7 @@ export default function CvDocument({ data, template = 'modern', paper = 'A4', la
 
   return (
     <Document title={`CV - ${data.fullName}`}>
-      <Page size={papers[paper]} style={s.page}>
+      <Page size={papers[paper]} style={page}>
         {modern ? (
           <>
             <View style={s.side} fixed />

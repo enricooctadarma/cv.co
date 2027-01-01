@@ -1,10 +1,13 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Controller, useFieldArray, useForm, useWatch, type Control, type Path, type UseFormRegister } from 'react-hook-form'
+import { confirmDialog, toast } from '../components/Feedback'
+import MonthInput from '../components/MonthInput'
 import RichEditor from '../components/RichEditor'
 import { useT } from '../i18n'
 import { skillOptions, suggestions } from '../options'
 import { asHtml } from '../pdf/richPdf'
-import { emptyData, useCvStore } from '../store/useCvStore'
+import { emptyData } from '../store/useCvStore'
+import { useDocs, type CvDoc } from '../store/useDocs'
 import type { CvData } from '../types/cv'
 
 type FormValues = Omit<CvData, 'skills' | 'softSkills'> & { skills: string; softSkills: string }
@@ -33,15 +36,33 @@ const lists: Record<ListName, [string, string, string][]> = {
   languages: [['name', 'Bahasa', 'Language'], ['level', 'Tingkat', 'Level']],
 }
 
+function Entry({ title, startOpen, children }: { title: string; startOpen: boolean; children: ReactNode }) {
+  const [open, setOpen] = useState(startOpen)
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)} className="rounded-xl border border-slate-200">
+      <summary className="cursor-pointer truncate px-4 py-3 text-sm font-semibold">{title}</summary>
+      <div className="space-y-3 border-t border-slate-100 p-4">{children}</div>
+    </details>
+  )
+}
+
 function ListEditor({ name, control, register }: { name: ListName; control: Control<FormValues>; register: UseFormRegister<FormValues> }) {
   const t = useT()
   const { fields, append, remove, move } = useFieldArray({ control, name })
-  const add = () => append({ ...Object.fromEntries(lists[name].map(([k]) => [k, ''])), id: crypto.randomUUID() } as never)
+  const values = useWatch({ control, name }) as unknown as Record<string, string>[] | undefined
+  const added = useRef(false)
+  const add = () => {
+    added.current = true
+    toast(t('Isian ditambahkan', 'Entry added'))
+    append({ ...Object.fromEntries(lists[name].map(([k]) => [k, ''])), id: crypto.randomUUID() } as never)
+  }
+  const titleKey = { experiences: 'position', educations: 'school', projects: 'name', certificates: 'name', languages: 'name' }[name]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {fields.map((field, i) => (
-        <div key={field.id} className="space-y-3 border-b border-slate-100 pb-5">
+        <Entry key={field.id} title={values?.[i]?.[titleKey] || `${t('Isian', 'Entry')} ${i + 1}`}
+          startOpen={fields.length === 1 || (added.current && i === fields.length - 1)}>
           {lists[name].map(([key, id, en]) => {
             const path = `${name}.${i}.${key}` as Path<FormValues>
             if (key === 'description') {
@@ -50,6 +71,16 @@ function ListEditor({ name, control, register }: { name: ListName; control: Cont
                   {t(id, en)}
                   <Controller control={control} name={path} render={({ field: f }) => (
                     <RichEditor value={asHtml(f.value as string, name === 'experiences')} onChange={f.onChange} />
+                  )} />
+                </div>
+              )
+            }
+            if (key === 'start' || key === 'end') {
+              return (
+                <div key={key} className={label}>
+                  {t(id, en)}
+                  <Controller control={control} name={path} render={({ field: f }) => (
+                    <MonthInput value={f.value as string} onChange={f.onChange} />
                   )} />
                 </div>
               )
@@ -64,7 +95,7 @@ function ListEditor({ name, control, register }: { name: ListName; control: Cont
                     <option value="volunteer">{t('Relawan', 'Volunteering')}</option>
                   </select>
                 ) : (
-                  <input type={key === 'start' || key === 'end' ? 'month' : 'text'} list={suggestions[`${name}.${key}`] && `${name}.${key}`} {...register(path)} className={input} />
+                  <input list={suggestions[`${name}.${key}`] && `${name}.${key}`} {...register(path)} className={input} />
                 )}
               </label>
             )
@@ -72,9 +103,13 @@ function ListEditor({ name, control, register }: { name: ListName; control: Cont
           <div className="flex gap-1">
             <button type="button" aria-label={t('Naikkan', 'Move up')} className={ghost} disabled={i === 0} onClick={() => move(i, i - 1)}>↑</button>
             <button type="button" aria-label={t('Turunkan', 'Move down')} className={ghost} disabled={i === fields.length - 1} onClick={() => move(i, i + 1)}>↓</button>
-            <button type="button" className={`${ghost} ml-auto text-red-600`} onClick={() => remove(i)}>{t('Hapus', 'Remove')}</button>
+            <button type="button" className={`${ghost} ml-auto text-red-600`} onClick={async () => {
+              if (!(await confirmDialog(t('Hapus isian ini?', 'Delete this entry?'), true))) return
+              remove(i)
+              toast(t('Isian dihapus', 'Entry deleted'))
+            }}>{t('Hapus', 'Remove')}</button>
           </div>
-        </div>
+        </Entry>
       ))}
       <button type="button" className="w-full rounded-lg bg-teal-50 py-2.5 text-sm font-medium text-teal-800" onClick={add}>{t('Tambah isian', 'Add entry')}</button>
     </div>
@@ -97,17 +132,18 @@ function Chips({ value, options, onChange }: { value: string; options: string[];
   )
 }
 
-export default function DataPage() {
+export default function DataPage({ id }: { id: string }) {
   const t = useT()
-  const { data, setData } = useCvStore()
+  const patch = useDocs((s) => s.patch)
+  const [data] = useState(() => (useDocs.getState().docs.find((d) => d.id === id) as CvDoc).data)
   const { register, control, getValues, setValue, reset } = useForm<FormValues>({ defaultValues: toForm(data) })
   const values = useWatch({ control })
   const [step, setStep] = useState(0)
 
   useEffect(() => {
     const v = getValues()
-    setData({ ...v, skills: toList(v.skills), softSkills: toList(v.softSkills) })
-  }, [values, getValues, setData])
+    patch(id, { data: { ...v, skills: toList(v.skills), softSkills: toList(v.softSkills) } })
+  }, [values, getValues, patch, id])
 
   const tabs: { title: string; list?: ListName }[] = [
     { title: t('Data diri', 'Profile') },
@@ -120,7 +156,31 @@ export default function DataPage() {
     { title: t('Bahasa', 'Languages'), list: 'languages' },
   ]
   const list = tabs[step].list
+  const filled = (text?: string) => !!text?.replace(/<[^>]*>/g, '').trim()
+  const done = [
+    filled(values.fullName) && filled(values.email) && filled(values.phone),
+    filled(values.summary),
+    !!values.experiences?.some((e) => filled(e.position) || filled(e.company)),
+    !!values.educations?.some((e) => filled(e.school)),
+    !!values.projects?.some((e) => filled(e.name)),
+    !!values.certificates?.some((e) => filled(e.name)),
+    !!toList(values.skills ?? '').length,
+    !!values.languages?.some((e) => filled(e.name)),
+  ]
+  const required = [0, 1, 2, 3, 6, 7]
+  const percent = Math.round((required.filter((i) => done[i]).length / required.length) * 100)
+  const body = useRef<HTMLDivElement>(null)
+  const go = (next: number) => {
+    setStep(next)
+    body.current?.scrollTo(0, 0)
+  }
   const skillFields = [['skills', 'Hard skill'], ['softSkills', 'Soft skill'], ['tools', 'Software & Tools']] as const
+
+  const clearAll = async () => {
+    if (!(await confirmDialog(t('Kosongkan semua isian CV ini?', 'Clear every field in this CV?'), true))) return
+    reset(toForm(emptyData))
+    toast(t('Isian dikosongkan', 'Fields cleared'))
+  }
 
   const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -136,25 +196,31 @@ export default function DataPage() {
   }
 
   return (
-    <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white sm:grid-cols-[170px_1fr] lg:h-[calc(100vh-7rem)]">
+    <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white sm:grid-cols-[170px_1fr] lg:h-[calc(100vh-11rem)]">
       {Object.entries(suggestions).map(([id, options]) => (
         <datalist key={id} id={id}>{options.map((o) => <option key={o} value={o} />)}</datalist>
       ))}
       <aside className="flex gap-1 overflow-x-auto bg-slate-50 p-3 sm:flex-col">
         {tabs.map((tab, i) => (
-          <button key={i} type="button" onClick={() => setStep(i)}
+          <button key={i} type="button" onClick={() => go(i)}
             className={`shrink-0 rounded-lg px-3 py-2 text-left text-sm ${step === i ? 'bg-slate-900 text-white' : 'text-slate-600'}`}>
-            {tab.title}
+            {tab.title}{done[i] && <span className="ml-1 text-emerald-500">✓</span>}
           </button>
         ))}
-        <button type="button" className="shrink-0 px-3 text-left text-xs text-red-600"
-          onClick={() => window.confirm(t('Hapus semua data?', 'Delete all data?')) && reset(toForm(emptyData))}>
-          {t('Kosongkan', 'Clear all')}
-        </button>
       </aside>
 
-      <div className="min-h-0 space-y-5 overflow-y-auto p-6">
-        <h2 className="text-xl font-bold">{tabs[step].title}</h2>
+      <div ref={body} className="min-h-0 space-y-5 overflow-y-auto p-6">
+        <div>
+          <p className="mb-1 text-xs text-slate-500">{t('Kelengkapan CV', 'CV completeness')}: {percent}%</p>
+          <div className="h-1.5 rounded-full bg-slate-100"><div className="h-full rounded-full bg-teal-600 transition-all" style={{ width: `${percent}%` }} /></div>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold">{tabs[step].title}</h2>
+          <button type="button" onClick={clearAll} className="flex items-center gap-1.5 rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50">
+            <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>
+            {t('Kosongkan', 'Clear')}
+          </button>
+        </div>
         {step === 0 && (
           <>
             <div className="flex items-center gap-4">
@@ -184,6 +250,12 @@ export default function DataPage() {
             <Chips value={values[name] ?? ''} options={skillOptions[name]} onChange={(v) => setValue(name, v)} />
           </div>
         ))}
+        <div className="flex justify-between border-t border-slate-100 pt-4">
+          <button type="button" className={ghost} disabled={step === 0} onClick={() => go(step - 1)}>← {t('Kembali', 'Back')}</button>
+          {step < tabs.length - 1 && (
+            <button type="button" onClick={() => go(step + 1)} className="rounded-lg bg-teal-700 px-5 py-2 text-sm font-medium text-white">{t('Lanjut', 'Next')} →</button>
+          )}
+        </div>
       </div>
     </div>
   )

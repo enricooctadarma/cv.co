@@ -1,7 +1,8 @@
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { LetterInfo } from '../store/useLetterStore'
-import { papers, type Lang, type Paper } from '../store/usePrefs'
+import { papers, type Lang, type Paper, type Simple } from '../store/usePrefs'
 import type { CvData } from '../types/cv'
+import './fonts'
 import { richPdf } from './richPdf'
 
 const labels = {
@@ -21,12 +22,14 @@ const s = StyleSheet.create({
   gap: { height: 57 },
 })
 
-export default function LetterDocument({ data, info, paper = 'A4', lang = 'id' }: {
-  data: CvData; info: LetterInfo; paper?: Paper; lang?: Lang
+export default function LetterDocument({ data, info, paper = 'A4', lang = 'id', look }: {
+  data: CvData; info: LetterInfo; paper?: Paper; lang?: Lang; look?: Simple
 }) {
   const t = labels[lang]
   const today = new Date().toLocaleDateString(t.locale, { dateStyle: 'long' })
   const edu = data.educations[0]
+  const size = look?.size || 11
+  const page = { ...s.page, fontSize: size, ...(look?.font && { fontFamily: look.font }), ...(look?.color && { color: look.color }) }
   const values = [
     data.fullName,
     [data.address, data.province, data.postalCode].filter(Boolean).join(', '),
@@ -35,12 +38,12 @@ export default function LetterDocument({ data, info, paper = 'A4', lang = 'id' }
     edu ? [edu.major, edu.school].join(' - ').split('|').map((v) => v.trim()).join(', ') : '',
   ]
   const row = (label: string, value: string) => (
-    <View key={label} style={s.row}><Text style={s.label}>{label}</Text><Text style={s.value}>: {value}</Text></View>
+    <View key={label} style={s.row}><Text style={[s.label, { width: (90 * size) / 11 }]}>{label}</Text><Text style={s.value}>: {value}</Text></View>
   )
 
   return (
     <Document title={`${data.fullName} - ${info.company}`}>
-      <Page size={papers[paper]} style={s.page}>
+      <Page size={papers[paper]} style={page}>
         <Text style={s.date}>{[info.city, today].filter(Boolean).join(', ')}</Text>
         <View style={s.p}>
           {row(t.subject, `${t.job} ${info.position}`)}

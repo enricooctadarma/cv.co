@@ -1,14 +1,20 @@
 import { useMemo, useState } from 'react'
+import { Navigate, useParams } from 'react-router'
+import DocHeader from '../components/DocHeader'
+import DownloadButton from '../components/DownloadButton'
+import { confirmDialog, toast } from '../components/Feedback'
 import PdfPreview from '../components/PdfPreview'
 import RichEditor from '../components/RichEditor'
 import SignaturePad from '../components/SignaturePad'
+import StylePanel from '../components/StylePanel'
 import ViewToggle, { type View } from '../components/ViewToggle'
 import { useDebounce } from '../hooks/useDebounce'
 import { useT } from '../i18n'
 import LetterDocument from '../pdf/LetterDocument'
-import { useCvStore } from '../store/useCvStore'
-import { useLetterStore } from '../store/useLetterStore'
-import { papers, usePrefs, type Paper } from '../store/usePrefs'
+import { emptyData } from '../store/useCvStore'
+import { findDoc, useDocs, type LetterDoc } from '../store/useDocs'
+import type { LetterInfo } from '../store/useLetterStore'
+import { papers, usePrefs, type Lang, type Paper } from '../store/usePrefs'
 import { plain } from '../pdf/richPdf'
 
 const input = 'mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900'
@@ -23,42 +29,55 @@ const fields = [
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const toHtml = (list: string[]) => list.filter(Boolean).map((p) => `<p>${escape(p)}</p>`).join('')
 
-export default function LetterPage() {
+function Editor({ doc }: { doc: LetterDoc }) {
   const t = useT()
   const [view, setView] = useState<View>('edit')
-  const data = useCvStore((state) => state.data)
-  const { info, update } = useLetterStore()
-  const { paper, lang, set } = usePrefs()
+  const { docs, patch } = useDocs()
+  const cvs = docs.filter((d) => d.kind === 'cv')
+  const data = cvs.find((c) => c.id === doc.cvId)?.data ?? emptyData
+  const { info, paper, lang } = doc
+  const update = (part: Partial<LetterInfo>) => patch(doc.id, { info: { ...info, ...part } })
+  const look = usePrefs((s) => s.simple.letter)
+  const write = (id: string, en: string) => (lang === 'id' ? id : en)
   const body = info.body.startsWith('<') ? info.body : toHtml(info.body.split(/\n\s*\n/))
   const preview = useDebounce(info)
-  const doc = useMemo(() => {
+  const pdf = useMemo(() => {
     const html = preview.body.startsWith('<') ? preview.body : toHtml(preview.body.split(/\n\s*\n/))
-    return <LetterDocument data={data} info={{ ...preview, body: html }} paper={paper} lang={lang} />
-  }, [data, preview, paper, lang])
+    return <LetterDocument data={data} info={{ ...preview, body: html }} paper={paper} lang={lang} look={look} />
+  }, [data, preview, paper, lang, look])
 
-  const createDraft = () => {
-    if (info.body && !window.confirm(t('Ganti isi surat yang sekarang?', 'Replace the current letter?'))) return
+  const createDraft = async () => {
+    if (info.body && !(await confirmDialog(t('Ganti isi surat yang sekarang?', 'Replace the current letter?'), true))) return
     const { company, position, source } = info
     const last = data.experiences.find((e) => !e.category)
     const place = last?.company.split('|')[0].trim()
     const skills = data.skills.join(', ')
     update({ body: toHtml([
-      t(`Sehubungan dengan lowongan ${position}${source ? ` yang saya ketahui melalui ${source}` : ''}, saya bermaksud melamar posisi tersebut di ${company}.`,
+      write(`Sehubungan dengan lowongan ${position}${source ? ` yang saya ketahui melalui ${source}` : ''}, saya bermaksud melamar posisi tersebut di ${company}.`,
         `I am writing to apply for the ${position} position at ${company}${source ? `, which I found through ${source}` : ''}.`),
       plain(data.summary),
-      last ? t(`Pengalaman terakhir saya adalah sebagai ${last.position} di ${place}.`, `My most recent role was ${last.position} at ${place}.`) : '',
-      skills && t(`Keahlian saya meliputi ${skills}.`, `My skills include ${skills}.`),
-      t('Besar harapan saya untuk dapat mengikuti wawancara. Atas perhatian Bapak/Ibu, saya ucapkan terima kasih.',
+      last ? write(`Pengalaman terakhir saya adalah sebagai ${last.position} di ${place}.`, `My most recent role was ${last.position} at ${place}.`) : '',
+      skills && write(`Keahlian saya meliputi ${skills}.`, `My skills include ${skills}.`),
+      write('Besar harapan saya untuk dapat mengikuti wawancara. Atas perhatian Bapak/Ibu, saya ucapkan terima kasih.',
         'I would welcome the opportunity to discuss my application in an interview. Thank you for your consideration.'),
     ]) })
+    toast(t('Draf surat dibuat', 'Letter draft created'))
   }
 
   return (
     <>
+      <DocHeader doc={doc} />
       <ViewToggle view={view} onChange={setView} />
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
-        <div className={`min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:h-[calc(100vh-7rem)] lg:overflow-y-auto ${view === 'edit' ? '' : 'hidden lg:block'}`}>
-          <h1 className="text-xl font-bold">{t('Surat lamaran', 'Cover letter')}</h1>
+        <div className={`min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-6 lg:h-[calc(100vh-11rem)] lg:overflow-y-auto ${view === 'edit' ? '' : 'hidden lg:block'}`}>
+          <h2 className="text-xl font-bold">{t('Surat lamaran', 'Cover letter')}</h2>
+          <label className={label}>
+            {t('Pakai data dari CV', 'Use data from CV')}
+            <select value={data === emptyData ? '' : doc.cvId} onChange={(e) => patch(doc.id, { cvId: e.target.value })} className={input}>
+              <option value="" disabled>{t('Pilih CV', 'Choose a CV')}</option>
+              {cvs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
           <div className="grid gap-4 md:grid-cols-2">
             {fields.map(([name, id, en, options]) => (
               <label key={name} className={label}>
@@ -78,13 +97,30 @@ export default function LetterPage() {
           <SignaturePad value={info.signature} onChange={(signature) => update({ signature })} />
         </div>
 
-        <div className={`min-w-0 flex-col gap-3 lg:flex lg:h-[calc(100vh-7rem)] ${view === 'preview' ? 'flex' : 'hidden'}`}>
-          <select value={paper} onChange={(e) => set({ paper: e.target.value as Paper })} className="self-start border border-slate-200 bg-white px-3 py-2 text-sm">
-            {Object.keys(papers).map((p) => <option key={p}>{p}</option>)}
-          </select>
-          <PdfPreview doc={doc} />
+        <div className={`min-w-0 flex-col gap-3 lg:flex lg:h-[calc(100vh-11rem)] ${view === 'preview' ? 'flex' : 'hidden'}`}>
+          <div className="flex flex-wrap items-center gap-2">
+            <select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => patch(doc.id, { paper: e.target.value as Paper })} className="border border-slate-200 bg-white px-3 py-2 text-sm">
+              {Object.keys(papers).map((p) => <option key={p}>{p}</option>)}
+            </select>
+            <select aria-label={t('Bahasa surat', 'Letter language')} value={lang} onChange={(e) => patch(doc.id, { lang: e.target.value as Lang })} className="border border-slate-200 bg-white px-3 py-2 text-sm">
+              <option value="id">{t('Surat: Indonesia', 'Letter: Indonesian')}</option>
+              <option value="en">{t('Surat: Inggris', 'Letter: English')}</option>
+            </select>
+            <div className="ml-auto">
+              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} disabled={!data.fullName.trim() || !info.body} />
+            </div>
+          </div>
+          <StylePanel target="letter" />
+          <PdfPreview doc={pdf} />
         </div>
       </div>
     </>
   )
+}
+
+export default function LetterPage() {
+  const { id } = useParams()
+  const doc = useDocs((s) => findDoc(s.docs, id))
+  if (doc?.kind !== 'letter') return <Navigate to="/dashboard" replace />
+  return <Editor key={doc.id} doc={doc} />
 }

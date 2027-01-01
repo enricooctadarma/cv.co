@@ -1,9 +1,11 @@
-import { signOut } from 'firebase/auth'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup, signOut } from 'firebase/auth'
+import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
+import { confirmDialog, toast } from './components/Feedback'
 import { auth, db } from './firebase'
-import { emptyData, useCvStore } from './store/useCvStore'
+import { emptyCvState, emptyData, useCvStore } from './store/useCvStore'
 import { emptyLetter, useLetterStore } from './store/useLetterStore'
+import { fromLegacy, useDocs, type Legacy } from './store/useDocs'
 import { usePrefs } from './store/usePrefs'
 
 export const useSync = create<{ status: 'saved' | 'saving' | 'error' }>()(() => ({ status: 'saved' }))
@@ -18,7 +20,7 @@ const ref = (uid: string) => doc(db, 'users', uid, 'app', 'data')
 async function push(uid: string) {
   window.clearTimeout(timer)
   const sent = version
-  const body = JSON.parse(JSON.stringify({ cv: useCvStore.getState().data, letter: useLetterStore.getState().info, prefs: usePrefs.getState() }))
+  const body = JSON.parse(JSON.stringify({ docs: useDocs.getState().docs, prefs: usePrefs.getState() }))
   try {
     await setDoc(ref(uid), body)
     if (sent !== version) return
@@ -26,6 +28,7 @@ async function push(uid: string) {
     useSync.setState({ status: 'saved' })
   } catch {
     useSync.setState({ status: 'error' })
+    toast(usePrefs.getState().lang === 'id' ? 'Gagal menyimpan data' : 'Failed to save data', 'error')
   }
 }
 
@@ -37,7 +40,8 @@ export function stopSync() {
 }
 
 function clearLocal() {
-  useCvStore.setState({ data: emptyData })
+  useDocs.setState({ docs: [] })
+  useCvStore.setState(emptyCvState)
   useLetterStore.setState({ info: emptyLetter })
   localStorage.removeItem('cv_co_dirty')
   localStorage.removeItem('cv_co_owner')
@@ -52,11 +56,15 @@ export async function startSync(uid: string) {
   const owner = localStorage.getItem('cv_co_owner')
   const pending = owner === uid && !!localStorage.getItem('cv_co_dirty')
   if (owner && owner !== uid) clearLocal()
-  if (snap.exists() && !pending) {
-    const saved = snap.data()
-    useCvStore.setState({ data: { ...emptyData, ...saved.cv } })
-    useLetterStore.setState({ info: { ...emptyLetter, ...saved.letter } })
+  const saved = snap.data()
+  if (saved && !pending) {
+    useDocs.setState({ docs: saved.docs ?? fromLegacy(saved as Legacy) })
     usePrefs.setState(saved.prefs ?? {})
+  } else if (localStorage.getItem('cv_co_docs') === null) {
+    const { id: cvId, name, data, others } = useCvStore.getState()
+    useDocs.setState({
+      docs: fromLegacy({ cv: data, cvs: { id: cvId, name, others }, letter: useLetterStore.getState().info, prefs: usePrefs.getState() }),
+    })
   }
   localStorage.setItem('cv_co_owner', uid)
 
@@ -67,8 +75,8 @@ export async function startSync(uid: string) {
     window.clearTimeout(timer)
     timer = window.setTimeout(() => push(uid), 1500)
   }
-  stops = [useCvStore.subscribe(changed), useLetterStore.subscribe(changed), usePrefs.subscribe(changed)]
-  if (!snap.exists() || pending) changed()
+  stops = [useDocs.subscribe(changed), usePrefs.subscribe(changed)]
+  if (!saved?.docs || pending) changed()
   return true
 }
 
@@ -76,9 +84,25 @@ export async function logout() {
   const uid = auth.currentUser?.uid
   if (uid && localStorage.getItem('cv_co_dirty')) {
     await Promise.race([push(uid), new Promise((done) => setTimeout(done, 5000))])
-    if (localStorage.getItem('cv_co_dirty') && !window.confirm('Perubahan terakhir belum tersimpan. Tetap keluar?')) return
+    if (localStorage.getItem('cv_co_dirty') && !(await confirmDialog('Perubahan terakhir belum tersimpan. Tetap keluar?', true))) return
   }
   stopSync()
   await signOut(auth)
+  clearLocal()
+  toast(usePrefs.getState().lang === 'id' ? 'Berhasil keluar' : 'Signed out')
+}
+
+export async function deleteAccount() {
+  const user = auth.currentUser
+  if (!user) return
+  await reauthenticateWithPopup(user, new GoogleAuthProvider())
+  stopSync()
+  try {
+    await deleteDoc(ref(user.uid))
+    await deleteUser(user)
+  } catch (e) {
+    await startSync(user.uid)
+    throw e
+  }
   clearLocal()
 }

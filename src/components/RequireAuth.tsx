@@ -4,6 +4,8 @@ import { Link } from 'react-router'
 import { auth, login } from '../firebase'
 import { useT } from '../i18n'
 import { startSync, stopSync } from '../sync'
+import { Footer, LangSwitch, ThemeSwitch } from './Controls'
+import { toast } from './Feedback'
 
 export default function RequireAuth({ children }: { children: ReactNode }) {
   const t = useT()
@@ -29,24 +31,27 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
   if (user === null) {
     return (
       <div className="grid min-h-screen bg-white lg:grid-cols-2">
-        <div className="hidden flex-col justify-between bg-gradient-to-br from-teal-900 to-slate-900 p-12 text-white lg:flex">
-          <Link to="/" className="text-xl font-bold">CV.co</Link>
+        <div className="hidden flex-col justify-center bg-gradient-to-br from-teal-900 to-slate-900 p-12 text-white lg:flex">
           <div>
             <h2 className="text-4xl font-bold leading-tight">{t('Satu akun untuk semua lamaranmu', 'One account for all your applications')}</h2>
             <p className="mt-4 max-w-sm text-teal-100">{t('CV dan surat lamaran tersimpan di akunmu, bisa dibuka dari laptop atau HP.', 'Your CV and letter are saved to your account, on laptop or phone.')}</p>
           </div>
-          <p className="text-sm text-teal-200">CV.co</p>
         </div>
-        <div className="grid place-items-center p-6">
-          <div className="w-full max-w-sm space-y-5 text-center">
+        <div className="relative grid place-items-center p-6">
+          <div className="absolute right-4 top-4 flex gap-2"><LangSwitch /><ThemeSwitch /></div>
+          <div className="fade-up w-full max-w-sm space-y-5 text-center">
             <h1 className="text-3xl font-bold text-slate-900">{t('Selamat datang', 'Welcome')}</h1>
             <p className="text-sm text-slate-500">{t('Masuk untuk mulai atau melanjutkan.', 'Sign in to start or continue.')}</p>
-            <button type="button" onClick={() => login().catch((e) => setError(e.code))} className="w-full rounded-xl border border-slate-300 py-3 font-medium shadow-sm hover:bg-slate-50">
+            <button type="button" onClick={() => login()
+              .then(() => toast(t('Berhasil masuk', 'Signed in')))
+              .catch((e) => { setError(e.code); toast(t('Gagal masuk', 'Sign in failed'), 'error') })} className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 py-3 font-medium shadow-sm hover:bg-slate-50">
+              <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" className="h-5 w-5" />
               {t('Masuk dengan Google', 'Continue with Google')}
             </button>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <Link to="/" className="inline-block text-sm text-slate-500 underline">{t('Kembali ke beranda', 'Back to home')}</Link>
           </div>
+          <div className="absolute inset-x-0 bottom-0"><Footer /></div>
         </div>
       </div>
     )
