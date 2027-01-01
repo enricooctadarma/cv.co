@@ -4,6 +4,7 @@ import { confirmDialog, toast } from '../components/Feedback'
 import MonthInput from '../components/MonthInput'
 import RichEditor from '../components/RichEditor'
 import { useT } from '../i18n'
+import Suggest from '../components/Suggest'
 import { skillOptions, suggestions } from '../options'
 import { asHtml } from '../pdf/richPdf'
 import { emptyData } from '../store/useCvStore'
@@ -95,7 +96,7 @@ function ListEditor({ name, control, register }: { name: ListName; control: Cont
                     <option value="volunteer">{t('Relawan', 'Volunteering')}</option>
                   </select>
                 ) : (
-                  <input list={suggestions[`${name}.${key}`] && `${name}.${key}`} {...register(path)} className={input} />
+                  <Suggest options={suggestions[`${name}.${key}`]} {...register(path)} className={input} />
                 )}
               </label>
             )
@@ -197,9 +198,6 @@ export default function DataPage({ id }: { id: string }) {
 
   return (
     <div className="grid overflow-hidden rounded-2xl border border-slate-200 bg-white sm:grid-cols-[170px_1fr] lg:h-[calc(100vh-11rem)]">
-      {Object.entries(suggestions).map(([id, options]) => (
-        <datalist key={id} id={id}>{options.map((o) => <option key={o} value={o} />)}</datalist>
-      ))}
       <aside className="flex gap-1 overflow-x-auto bg-slate-50 p-3 sm:flex-col">
         {tabs.map((tab, i) => (
           <button key={i} type="button" onClick={() => go(i)}
@@ -233,7 +231,7 @@ export default function DataPage({ id }: { id: string }) {
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               {profile.map(([name, id, en]) => (
-                <label key={name} className={label}>{t(id, en)}<input list={suggestions[name] && name} {...register(name)} className={input} /></label>
+                <label key={name} className={label}>{t(id, en)}<Suggest options={suggestions[name]} {...register(name)} className={input} /></label>
               ))}
             </div>
           </>

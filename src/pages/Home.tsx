@@ -11,15 +11,15 @@ import { docPath, maxDocs, modified, useDocs, type Doc } from '../store/useDocs'
 function SampleCv() {
   const t = useT()
   const sections = [
-    [t('Pendidikan', 'Education'), 'Universitas Contoh', t('S1 Sistem Informasi, IPK 3,70', 'BSc Information Systems, GPA 3.70')],
-    [t('Pengalaman', 'Experience'), 'PT Contoh Digital', t('Magang Web Developer: membuat halaman dashboard dengan React.', 'Web Developer Intern: built dashboard pages with React.')],
-    [t('Keahlian', 'Skills'), 'JavaScript, React, SQL', t('Komunikasi dan kerja tim.', 'Communication and teamwork.')],
+    [t('Profil', 'Profile'), 'Web Developer', t('Membuat aplikasi web yang rapi dan mudah dipakai.', 'Builds clean, easy to use web apps.')],
+    [t('Proyek', 'Project'), 'CV.Enrico', t('Web pembuat CV dan surat lamaran dengan unduhan PDF.', 'A CV and cover letter builder with PDF download.')],
+    [t('Keahlian', 'Skills'), 'React, TypeScript', 'Tailwind CSS, Firebase, Vite'],
   ]
   return (
     <figure className="mx-auto w-full max-w-sm">
       <div className="paper lift rotate-1 rounded-xl bg-white p-7 font-serif text-slate-900 shadow-2xl">
-        <p className="text-center text-xl font-bold uppercase">Rina Contoh</p>
-        <p className="text-center text-[11px] text-slate-500">Jakarta • rina@contoh.com</p>
+        <p className="text-center text-xl font-bold uppercase">Enrico Octadarma</p>
+        <p className="text-center text-[11px] text-slate-500">github.com/enricooctadarma</p>
         {sections.map(([title, head, text]) => (
           <div key={title} className="mt-4 text-xs">
             <p className="border-b border-slate-800 pb-0.5 font-bold uppercase">{title}</p>
@@ -28,7 +28,7 @@ function SampleCv() {
           </div>
         ))}
       </div>
-      <figcaption className="mt-4 text-center text-xs text-slate-500">{t('Contoh CV dengan data fiktif', 'Sample CV with made-up data')}</figcaption>
+      <figcaption className="mt-4 text-center text-xs text-slate-500">{t('Contoh CV', 'Sample CV')}</figcaption>
     </figure>
   )
 }

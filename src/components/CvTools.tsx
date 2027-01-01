@@ -45,7 +45,7 @@ export default function CvTools({ doc, onApply }: { doc: CvDoc; onApply: () => v
 
   return (
     <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3">
-      <button type="button" onClick={generate} disabled={busy || !profile} className="w-full bg-teal-700 py-2 text-sm font-medium text-white disabled:opacity-40">
+      <button type="button" onClick={generate} disabled={busy || !profile} className="bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
         {busy ? t('Menulis...', 'Writing...') : t('Buat ringkasan dengan AI', 'Write summary with AI')}
       </button>
       <p className="mt-2 text-xs text-slate-500">

@@ -6,6 +6,7 @@ import { confirmDialog, toast } from '../components/Feedback'
 import PdfPreview from '../components/PdfPreview'
 import RichEditor from '../components/RichEditor'
 import SignaturePad from '../components/SignaturePad'
+import Suggest from '../components/Suggest'
 import StylePanel from '../components/StylePanel'
 import ViewToggle, { type View } from '../components/ViewToggle'
 import { useDebounce } from '../hooks/useDebounce'
@@ -45,9 +46,6 @@ function Editor({ doc }: { doc: LetterDoc }) {
     const html = preview.body.startsWith('<') ? preview.body : toHtml(preview.body.split(/\n\s*\n/))
     return <LetterDocument data={data} info={{ ...preview, body: html }} paper={paper} lang={lang} look={look} />
   }, [data, preview, paper, lang, look])
-  const missing = !data.fullName.trim()
-    ? t('Isi nama lengkap di CV dulu', 'Add your full name in the CV first')
-    : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')
 
   const createDraft = async () => {
     if (info.body && !(await confirmDialog(t('Ganti isi surat yang sekarang?', 'Replace the current letter?'), true))) return
@@ -85,8 +83,7 @@ function Editor({ doc }: { doc: LetterDoc }) {
             {fields.map(([name, id, en, options]) => (
               <label key={name} className={label}>
                 {t(id, en)}
-                <input list={`list-${name}`} value={info[name]} onChange={(e) => update({ [name]: e.target.value })} className={input} />
-                <datalist id={`list-${name}`}>{options.map((o) => <option key={o} value={o} />)}</datalist>
+                <Suggest options={options} value={info[name]} onChange={(e) => update({ [name]: e.target.value })} className={input} />
               </label>
             ))}
           </div>
@@ -110,7 +107,7 @@ function Editor({ doc }: { doc: LetterDoc }) {
               <option value="en">{t('Surat: Inggris', 'Letter: English')}</option>
             </select>
             <div className="ml-auto">
-              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={missing} />
+              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={!data.fullName.trim() ? t('Isi nama lengkap di CV dulu', 'Add your full name in the CV first') : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')} />
             </div>
           </div>
           <StylePanel target="letter" />

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { Footer, LangSwitch, ThemeSwitch } from '../components/Controls'
+import { auth } from '../firebase'
 import { useT } from '../i18n'
 
 const site = 'enricohulu.vercel.app'
@@ -8,18 +9,20 @@ const github = 'https://github.com/enricooctadarma'
 
 export default function PrivacyPage() {
   const t = useT()
+  const home = auth.currentUser ? '/dashboard' : '/'
   const parts = [
     [t('Data yang disimpan', 'Data we store'), t('Nama, email, dan foto profil akun Google, serta isi CV dan surat lamaran yang kamu masukkan, termasuk nomor HP, alamat, foto, dan tanda tangan.', 'Your Google account name, email, and profile photo, plus what you enter in your CV and letters, including phone, address, photo, and signature.')],
     [t('Kegunaan data', 'How your data is used'), t('Untuk masuk ke akun, menyimpan dokumenmu, menampilkan pratinjau, dan membuat PDF. Data tidak dijual.', 'To sign you in, save your documents, show previews, and create PDFs. Your data is not sold.')],
     [t('Tempat penyimpanan', 'Where it is stored'), t('Di Google Firebase dan di penyimpanan browser yang kamu pakai.', 'In Google Firebase and in your browser storage.')],
-    [t('Layanan pihak ketiga', 'Third-party services'), t('Web ini memakai Google Firebase untuk login dan database, Google Fonts untuk huruf, dan Vercel untuk hosting. Layanan tersebut punya kebijakan privasi sendiri.', 'This site uses Google Firebase for sign-in and database, Google Fonts for typefaces, and Vercel for hosting. Each has its own privacy policy.')],
+    [t('Ringkasan AI', 'AI summary'), t('Jika kamu memakai tombol AI, data profesi, pengalaman, pendidikan, dan keahlian dikirim ke Google Gemini.', 'If you use the AI button, your job title, experience, education, and skills are sent to Google Gemini.')],
+    [t('Layanan pihak ketiga', 'Third-party services'), t('Web ini memakai Google Firebase untuk login dan database, Google Gemini untuk ringkasan AI, Google Fonts untuk huruf, dan Vercel untuk hosting. Layanan tersebut punya kebijakan privasi sendiri.', 'This site uses Google Firebase for sign-in and database, Google Gemini for AI summaries, Google Fonts for typefaces, and Vercel for hosting. Each has its own privacy policy.')],
     [t('Menghapus data', 'Deleting your data'), t('Buka Pengaturan akun lalu pilih hapus akun. File PDF atau cadangan yang sudah kamu unduh tetap ada di perangkatmu.', 'Open Account settings and delete your account. PDFs or backups you downloaded stay on your device.')],
   ]
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800">
       <header className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-5 py-4">
-        <Link to="/" className="text-lg font-bold text-teal-700">CV.Enrico</Link>
+        <Link to={home} className="text-lg font-bold text-teal-700">CV.Enrico</Link>
         <div className="flex items-center gap-2"><LangSwitch /><ThemeSwitch /></div>
       </header>
 
@@ -48,7 +51,7 @@ export default function PrivacyPage() {
           </dl>
         </section>
 
-        <Link to="/" className="inline-block text-sm text-slate-500 underline">{t('Kembali ke beranda', 'Back to home')}</Link>
+        <Link to={home} className="inline-block text-sm text-slate-500 underline">{t('Kembali ke beranda', 'Back to home')}</Link>
       </main>
       <Footer />
     </div>
