@@ -3,16 +3,13 @@ import { persist } from 'zustand/middleware'
 import type { CvData } from '../types/cv'
 
 export const emptyData: CvData = {
-  photo: '', fullName: '', headline: '', email: '', phone: '',
-  address: '', province: '', postalCode: '', linkedin: '', website: '',
-  summary: '', experiences: [], educations: [], projects: [],
-  certificates: [], skills: [], languages: '',
+  photo: '', fullName: '', headline: '', email: '', phone: '', address: '', province: '',
+  postalCode: '', linkedin: '', website: '', summary: '', bullet: 'dot', tools: '',
+  experiences: [], educations: [], projects: [], certificates: [], languages: [],
+  skills: [], softSkills: [],
 }
 
 type CvStore = { data: CvData; setData: (data: CvData) => void }
-
-const withId = <T extends { id?: string }>(list: T[]) =>
-  list.map((item) => ({ ...item, id: item.id ?? crypto.randomUUID() }))
 
 export const useCvStore = create<CvStore>()(
   persist(
@@ -21,10 +18,12 @@ export const useCvStore = create<CvStore>()(
       name: 'cv_co',
       merge: (persisted, current) => {
         const data = { ...emptyData, ...(persisted as Partial<CvStore> | undefined)?.data }
-        return {
-          ...current,
-          data: { ...data, experiences: withId(data.experiences), educations: withId(data.educations) },
+        const old = data.languages as unknown
+        if (typeof old === 'string') {
+          data.languages = old.split(',').filter((n) => n.trim())
+            .map((n) => ({ id: crypto.randomUUID(), name: n.trim(), level: '' }))
         }
+        return { ...current, data }
       },
     },
   ),

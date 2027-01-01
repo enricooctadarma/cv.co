@@ -13,3 +13,18 @@
     @apply cursor-pointer rounded-lg border-slate-300 hover:opacity-85 disabled:cursor-default;
   }
 }
+
+html { scrollbar-gutter: stable; }
+
+select {
+  appearance: none;
+  cursor: pointer;
+  border-radius: 0.6rem;
+  padding-right: 2.25rem !important;
+  background-image: linear-gradient(45deg, transparent 50%, #64748b 50%), linear-gradient(135deg, #64748b 50%, transparent 50%);
+  background-position: right 1rem center, right 0.7rem center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+* { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }

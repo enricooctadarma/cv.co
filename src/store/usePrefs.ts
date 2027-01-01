@@ -10,9 +10,27 @@ export const papers = {
 } as const
 export type Paper = keyof typeof papers
 export type Lang = 'id' | 'en'
+export type Line = 'solid' | 'thick' | 'double' | 'dashed' | 'dotted' | 'none'
+export type Part = 'name' | 'heading' | 'subtitle' | 'body'
+export type TextStyle = { font: string; size: number; bold: boolean; italic: boolean; upper: boolean; color: string }
 
-type Prefs = { paper: Paper; template: Template; lang: Lang; set: (p: Partial<Prefs>) => void }
+const base = { font: 'arimo', size: 9.5, bold: false, italic: false, upper: false, color: '#000000' }
+export const defaultStyles: Record<Part, TextStyle> = {
+  name: { ...base, font: 'tinos', size: 21, bold: true, upper: true },
+  heading: { ...base, font: 'tinos', size: 12, bold: true, upper: true },
+  subtitle: { ...base, bold: true },
+  body: base,
+}
+
+type Prefs = {
+  paper: Paper; template: Template; lang: Lang; line: Line
+  styles: Record<Part, TextStyle>
+  set: (p: Partial<Prefs>) => void
+}
 
 export const usePrefs = create<Prefs>()(
-  persist((set) => ({ paper: 'A4', template: 'modern', lang: 'id', set: (p) => set(p) }), { name: 'cv_co_prefs' }),
+  persist(
+    (set) => ({ paper: 'A4', template: 'resume', lang: 'id', line: 'solid', styles: defaultStyles, set: (p) => set(p) }),
+    { name: 'cv_co_prefs' },
+  ),
 )

@@ -2,26 +2,26 @@ import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/render
 import type { ReactNode } from 'react'
 import { papers, type Lang, type Paper } from '../store/usePrefs'
 import type { CvData } from '../types/cv'
+import ResumeDocument from './ResumeDocument'
+import { asHtml, richPdf } from './richPdf'
 
-export type Template = 'modern' | 'ats'
+export type Template = 'modern' | 'ats' | 'resume'
 
 const labels = {
-  id: { contact: 'Kontak', summary: 'Ringkasan', experience: 'Pengalaman', education: 'Pendidikan', projects: 'Proyek', skills: 'Keahlian', languages: 'Bahasa', certificates: 'Sertifikat' },
-  en: { contact: 'Contact', summary: 'Summary', experience: 'Experience', education: 'Education', projects: 'Projects', skills: 'Skills', languages: 'Languages', certificates: 'Certificates' },
+  id: { locale: 'id-ID', now: 'Sekarang', contact: 'Kontak', summary: 'Ringkasan', exp: 'Pengalaman', edu: 'Pendidikan', pro: 'Proyek', lang: 'Bahasa', cert: 'Sertifikat' },
+  en: { locale: 'en-US', now: 'Present', contact: 'Contact', summary: 'Summary', exp: 'Experience', edu: 'Education', pro: 'Projects', lang: 'Languages', cert: 'Certificates' },
 }
-
 const teal = '#115e59'
 const s = StyleSheet.create({
   page: { paddingVertical: 32, fontSize: 10, lineHeight: 1.45, color: '#1f2937' },
-  side: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 180, backgroundColor: '#e6f2f0' },
+  side: { position: 'absolute', top: 0, bottom: 0, left: 0, width: 180, backgroundColor: '#f1f5f4' },
   row: { flexDirection: 'row' },
   left: { width: 180, paddingHorizontal: 18 },
   main: { flex: 1, paddingHorizontal: 26 },
-  atsMain: { paddingHorizontal: 40 },
-  photo: { width: 100, height: 100, borderRadius: 50, marginBottom: 10 },
+  ats: { paddingHorizontal: 40 },
+  photo: { width: 90, height: 120, marginBottom: 10 },
   center: { alignSelf: 'center' },
   name: { fontSize: 22, fontWeight: 'bold', lineHeight: 1.2, color: teal },
-  headline: { fontSize: 12, marginTop: 3 },
   heading: { fontSize: 11.5, fontWeight: 'bold', color: teal, marginTop: 14, marginBottom: 6 },
   item: { marginBottom: 8 },
   between: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -31,52 +31,40 @@ const s = StyleSheet.create({
 
 function Block({ title, show, children }: { title: string; show: unknown; children: ReactNode }) {
   if (!show) return null
-  return (
-    <View>
-      <Text style={s.heading} minPresenceAhead={40}>{title}</Text>
-      {children}
-    </View>
-  )
-}
-
-function Entry({ title, right, sub, text }: { title: string; right?: string; sub?: string; text?: string }) {
-  return (
-    <View style={s.item}>
-      <View style={s.between} wrap={false}>
-        <Text style={s.bold}>{title}</Text>
-        <Text style={s.muted}>{right}</Text>
-      </View>
-      {!!sub && <Text style={s.muted}>{sub}</Text>}
-      {text?.split('\n').filter((line) => line.trim()).map((line, i) => (
-        <Text key={i}>• {line.trim()}</Text>
-      ))}
-    </View>
-  )
+  return <View><Text style={s.heading} minPresenceAhead={40}>{title}</Text>{children}</View>
 }
 
 export default function CvDocument({ data, template = 'modern', paper = 'A4', lang = 'id' }: {
   data: CvData; template?: Template; paper?: Paper; lang?: Lang
 }) {
+  if (template === 'resume') return <ResumeDocument data={data} paper={paper} lang={lang} />
+
   const t = labels[lang]
   const modern = template === 'modern'
+  const month = (m: string) => new Date(`${m}-01T00:00`).toLocaleDateString(t.locale, { month: 'short', year: 'numeric' })
+  const range = (a?: string, b?: string) => (a ? `${month(a)} - ${b ? month(b) : t.now}` : b ? month(b) : '')
   const location = [data.address, data.province, data.postalCode].filter(Boolean).join(', ')
   const contacts = [data.email, data.phone, location, data.linkedin, data.website].filter(Boolean)
+  const photo = !!data.photo && <Image src={data.photo} style={modern ? [s.photo, s.center] : s.photo} />
+
+  const entry = (key: string, title: string, right: string, sub: string, html = '') => (
+    <View key={key} style={s.item}>
+      <View style={s.between} wrap={false}><Text style={s.bold}>{title}</Text><Text style={s.muted}>{right}</Text></View>
+      {!!sub && <Text style={s.muted}>{sub}</Text>}
+      {richPdf(html)}
+    </View>
+  )
 
   const extra = (
     <>
-      <Block title={t.skills} show={data.skills.length}>
-        <Text>{data.skills.join(', ')}</Text>
+      <Block title="Hard Skills" show={data.skills.length}><Text>{data.skills.join(', ')}</Text></Block>
+      <Block title="Soft Skills" show={data.softSkills.length}><Text>{data.softSkills.join(', ')}</Text></Block>
+      <Block title="Software & Tools" show={data.tools}><Text>{data.tools}</Text></Block>
+      <Block title={t.lang} show={data.languages.length}>
+        {data.languages.map((l) => <Text key={l.id}>{[l.name, l.level].filter(Boolean).join(': ')}</Text>)}
       </Block>
-      <Block title={t.languages} show={data.languages}>
-        <Text>{data.languages}</Text>
-      </Block>
-      <Block title={t.certificates} show={data.certificates.length}>
-        {data.certificates.map((c) => (
-          <View key={c.id} style={s.item}>
-            <Text>{c.name}</Text>
-            <Text style={s.muted}>{[c.issuer, c.year].filter(Boolean).join(', ')}</Text>
-          </View>
-        ))}
+      <Block title={t.cert} show={data.certificates.length}>
+        {data.certificates.map((c) => entry(c.id, c.name, '', [c.issuer, c.year].filter(Boolean).join(', '), asHtml(c.description)))}
       </Block>
     </>
   )
@@ -84,38 +72,30 @@ export default function CvDocument({ data, template = 'modern', paper = 'A4', la
   const content = (
     <>
       <Text style={s.name}>{data.fullName}</Text>
-      {!!data.headline && <Text style={s.headline}>{data.headline}</Text>}
+      {!!data.headline && <Text>{data.headline}</Text>}
       {!modern && <Text style={s.muted}>{contacts.join(' | ')}</Text>}
-      <Block title={t.summary} show={data.summary}>
-        <Text>{data.summary}</Text>
+      <Block title={t.summary} show={asHtml(data.summary)}>{richPdf(asHtml(data.summary))}</Block>
+      <Block title={t.exp} show={data.experiences.length}>
+        {data.experiences.map((e) => entry(e.id, e.position, range(e.start, e.end), e.company, asHtml(e.description, true)))}
       </Block>
-      <Block title={t.experience} show={data.experiences.length}>
-        {data.experiences.map((e) => (
-          <Entry key={e.id} title={e.position} right={e.period} sub={e.company} text={e.description} />
-        ))}
+      <Block title={t.edu} show={data.educations.length}>
+        {data.educations.map((e) => entry(e.id, e.school, range(e.start, e.end), e.major))}
       </Block>
-      <Block title={t.education} show={data.educations.length}>
-        {data.educations.map((e) => (
-          <Entry key={e.id} title={e.school} right={e.period} sub={e.major} />
-        ))}
-      </Block>
-      <Block title={t.projects} show={data.projects.length}>
-        {data.projects.map((p) => (
-          <Entry key={p.id} title={p.name} sub={p.link} text={p.description} />
-        ))}
+      <Block title={t.pro} show={data.projects.length}>
+        {data.projects.map((p) => entry(p.id, p.name, '', p.link, asHtml(p.description)))}
       </Block>
     </>
   )
 
   return (
-    <Document title={`CV - ${data.fullName}`} author={data.fullName}>
+    <Document title={`CV - ${data.fullName}`}>
       <Page size={papers[paper]} style={s.page}>
         {modern ? (
           <>
             <View style={s.side} fixed />
             <View style={s.row}>
               <View style={s.left}>
-                {!!data.photo && <Image src={data.photo} style={[s.photo, s.center]} />}
+                {photo}
                 <Block title={t.contact} show={contacts.length}>
                   {contacts.map((c, i) => <Text key={i} style={s.item}>{c}</Text>)}
                 </Block>
@@ -125,11 +105,7 @@ export default function CvDocument({ data, template = 'modern', paper = 'A4', la
             </View>
           </>
         ) : (
-          <View style={s.atsMain}>
-            {!!data.photo && <Image src={data.photo} style={s.photo} />}
-            {content}
-            {extra}
-          </View>
+          <View style={s.ats}>{photo}{content}{extra}</View>
         )}
       </Page>
     </Document>
