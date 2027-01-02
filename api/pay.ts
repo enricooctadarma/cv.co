@@ -22,7 +22,34 @@ export async function POST(request: Request) {
     const user = await getAuth().verifyIdToken(idToken).catch(() => null)
     if (!user) return reply(401, { error: 'unauthorized' })
 
-    const { pack } = (await request.json().catch(() => ({}))) as { pack?: number }
+    const { pack, check } = (await request.json().catch(() => ({}))) as { pack?: number; check?: string }
+    const base = process.env.MIDTRANS_PRODUCTION === 'true' ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com'
+    const authorization = `Basic ${Buffer.from(`${serverKey}:`).toString('base64')}`
+
+    // Periksa status langsung ke Midtrans, cadangan kalau notifikasi tidak sampai
+    if (check) {
+      if (!/^tk-[\w-]+$/.test(check)) return reply(400, { error: 'order' })
+      const db = getFirestore()
+      const ref = db.doc(`orders/${check}`)
+      if ((await ref.get()).data()?.uid !== user.uid) return reply(404, { error: 'order' })
+      const res = await fetch(`${base}/v2/${check}/status`, { headers: { Accept: 'application/json', Authorization: authorization } })
+      const s = (await res.json()) as { transaction_status?: string; gross_amount?: string }
+      const status = await db.runTransaction(async (tx) => {
+        const data = (await tx.get(ref)).data()!
+        if (data.status === 'paid') return 'paid'
+        if (['settlement', 'capture'].includes(s.transaction_status ?? '') && Number(s.gross_amount) === data.price) {
+          tx.update(ref, { status: 'paid', paidAt: FieldValue.serverTimestamp() })
+          tx.set(db.doc(`wallets/${data.uid}`), { balance: FieldValue.increment(data.tokens) }, { merge: true })
+          return 'paid'
+        }
+        if (['expire', 'cancel', 'deny'].includes(s.transaction_status ?? '')) {
+          tx.update(ref, { status: 'failed' })
+          return 'failed'
+        }
+        return 'pending'
+      })
+      return reply(200, { status })
+    }
     const item = packs[pack ?? -1]
     if (!item) return reply(400, { error: 'pack' })
 
@@ -30,13 +57,12 @@ export async function POST(request: Request) {
     const order = getFirestore().doc(`orders/${orderId}`)
     await order.set({ uid: user.uid, ...item, status: 'pending', createdAt: FieldValue.serverTimestamp() })
 
-    const base = process.env.MIDTRANS_PRODUCTION === 'true' ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com'
     const res = await fetch(`${base}/v2/charge`, {
       method: 'POST',
       headers: {
         Accept: 'application/json',
         'Content-Type': 'application/json',
-        Authorization: `Basic ${Buffer.from(`${serverKey}:`).toString('base64')}`,
+        Authorization: authorization,
         'X-Override-Notification': `https://${request.headers.get('host')}/api/midtrans`,
       },
       body: JSON.stringify({
