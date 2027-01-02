@@ -29,7 +29,7 @@ export function Welcome() {
       <main className="mx-auto max-w-6xl px-5 pb-16">
         <div className="py-10 sm:py-16">
           <div className="fade-up max-w-3xl space-y-6">
-            <h1 className="min-h-[3.9em] text-4xl font-bold leading-tight sm:min-h-[2.6em] sm:text-6xl">
+            <h1 className="text-4xl font-bold leading-tight sm:text-6xl">
               <Rotating lines={[
                 t('CV rapi, lamaran lebih percaya diri', 'A clean CV, a confident application'),
                 t('Satu data, banyak CV untuk tiap posisi', 'One profile, a CV for every role'),
@@ -78,7 +78,12 @@ export function Dashboard() {
   const filters = [['all', t('Semua', 'All')], ['cv', 'CV'], ['letter', t('Surat lamaran', 'Cover letters')]] as const
 
   const duplicate = (doc: Doc) => {
-    add({ ...doc, id: crypto.randomUUID(), name: `${doc.name} (${t('salinan', 'copy')})`, updatedAt: Date.now() })
+    // Akhiran salinan lama dibuang dulu supaya namanya tidak menumpuk
+    const base = doc.name.replace(/(\s*(\((salinan|copy)\)|(salinan|copy) \(\d+\)))+$/i, '') || doc.name
+    const word = t('salinan', 'copy')
+    let n = 1
+    while (docs.some((d) => d.name === `${base} ${word} (${n})`)) n++
+    add({ ...doc, id: crypto.randomUUID(), name: `${base} ${word} (${n})`, updatedAt: Date.now() })
     toast(t('Dokumen diduplikat', 'Document duplicated'))
   }
   const rename = async (doc: Doc) => {
@@ -97,9 +102,9 @@ export function Dashboard() {
     <div className="fade-up mx-auto max-w-5xl space-y-6 py-6">
       <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-teal-800 to-slate-900 p-8 text-white">
         <div className="mr-auto">
+          {role && <p className="mb-2 inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium">{roleLabel(role, t)}</p>}
           <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing key={name} texts={[t('Halo', 'Hello'), t('Hai', 'Hi'), t('Selamat datang', 'Welcome')].map((word) => `${word}, ${name}`)} /></h1>
           <p className="mt-2 text-teal-100">{t('Lanjutkan draf atau buat dokumen baru.', 'Continue a draft or create a new document.')}</p>
-          {role && <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-medium">{roleLabel(role, t)}</p>}
         </div>
         <div className="flex gap-2">
           <button type="button" disabled={full} onClick={() => openModal('cv')} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>

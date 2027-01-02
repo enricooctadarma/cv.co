@@ -241,7 +241,19 @@ export default function TopUpPage() {
               <>
                 {qrUrl && left > 0 ? (
                   <>
-                    <img src={qrUrl} alt="QRIS" className="mx-auto w-64 max-w-full rounded-lg bg-white p-2" />
+                    <div className="paper mx-auto w-72 max-w-full overflow-hidden rounded-2xl border-2 border-red-600 bg-white text-slate-900">
+                      <div className="flex items-center justify-between bg-red-600 px-4 py-2.5 text-white">
+                        <span className="text-2xl font-black italic">QRIS</span>
+                        <svg aria-hidden viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 13v3h3" />
+                        </svg>
+                      </div>
+                      <img src={qrUrl} alt="QRIS" className="mx-auto w-full bg-white p-3" />
+                      <div className="bg-red-600 py-2 text-white">
+                        <p className="text-lg font-bold">Rp{(current?.price ?? packs[picked].price).toLocaleString('id-ID')}</p>
+                        <p className="text-[11px]">CV.Enrico</p>
+                      </div>
+                    </div>
                     <p>{t('Berlaku', 'Expires in')} {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</p>
                     <a href={qrUrl} target="_blank" rel="noreferrer" className="block underline">{t('Buka gambar QR', 'Open QR image')}</a>
                   </>

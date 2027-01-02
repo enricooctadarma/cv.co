@@ -30,5 +30,11 @@ export function Rotating({ lines }: { lines: string[] }) {
     return () => window.clearInterval(timer)
   }, [])
 
-  return <span key={index % lines.length} className="swap-in block">{lines[index % lines.length]}</span>
+  // Semua kalimat ditumpuk di satu tempat, jadi tingginya pas dan halaman tidak loncat
+  return (
+    <span className="grid">
+      {lines.map((line) => <span key={line} aria-hidden className="invisible [grid-area:1/1]">{line}</span>)}
+      <span key={index % lines.length} className="swap-in self-end [grid-area:1/1]">{lines[index % lines.length]}</span>
+    </span>
+  )
 }
