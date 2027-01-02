@@ -31,6 +31,7 @@ export async function POST(request: Request) {
     return claimed ? reply(200, { ok: true }) : reply(409, { error: 'claimed' })
   } catch (e) {
     console.error(e)
-    return reply(500, { error: 'server' })
+    const err = e as { code?: unknown; name?: string }
+    return reply(500, { error: 'server', code: err.code ?? err.name })
   }
 }
