@@ -63,7 +63,7 @@ export default function AccountPage() {
   }
 
   const destroyAccount = async () => {
-    if (!(await confirmDelete(t('Hapus akun beserta semua data secara permanen?', 'Permanently delete your account and all data?'), 'HAPUS'))) return
+    if (!(await confirmDelete(t('Hapus akun beserta semua data? Sisa token, termasuk yang dibeli, akan hangus.', 'Delete your account and all data? Remaining tokens, including purchased ones, will be lost.'), 'HAPUS'))) return
     try {
       await deleteAccount()
       toast(t('Akun dihapus', 'Account deleted'))

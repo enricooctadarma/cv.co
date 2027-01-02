@@ -99,6 +99,7 @@ export default function TopUpPage() {
         body: JSON.stringify({ pack: picked }),
       })
       const data = await res.json()
+      if (res.status === 429) return toast(t('Terlalu banyak QR. Coba lagi 15 menit lagi.', 'Too many QR codes. Try again in 15 minutes.'), 'info')
       if (!res.ok) throw new Error(data.code ?? data.error)
       setNow(Date.now())
       setQr({ ...data, until: Date.now() + 15 * 60 * 1000 })

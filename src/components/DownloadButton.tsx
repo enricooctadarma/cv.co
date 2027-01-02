@@ -19,7 +19,7 @@ export default function DownloadButton({ doc, fileName, missing }: Props) {
       const res = await fetch('/api/wallet', {
         method: 'POST',
         headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ doc: window.location.pathname }),
+        body: JSON.stringify({ doc: window.location.pathname.slice(-8) }),
       })
       if (res.status === 402) {
         toast(t('Token tidak cukup. Top up dulu.', 'Not enough tokens. Top up first.'), 'error')

@@ -28,6 +28,7 @@ export default function CvTools({ doc, onApply }: { doc: CvDoc; onApply: () => v
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await auth.currentUser?.getIdToken()}` },
         body: JSON.stringify({ profile, lang }),
       })
+      if (res.status === 429) return toast(t('Batas 5 ringkasan hari ini sudah habis', 'Daily limit of 5 summaries reached'), 'info')
       if (!res.ok) throw new Error(String(res.status))
       const { text } = await res.json()
       const latest = useDocs.getState().docs.find((d) => d.id === doc.id)

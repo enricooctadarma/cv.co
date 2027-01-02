@@ -53,6 +53,11 @@ export async function POST(request: Request) {
     const item = packs[pack ?? -1]
     if (!item) return reply(400, { error: 'pack' })
 
+    // Maksimal 5 QR per 15 menit per akun
+    const mine = await getFirestore().collection('orders').where('uid', '==', user.uid).get()
+    const recent = mine.docs.filter((d) => Date.now() - (d.data().createdAt?.toMillis() ?? 0) < 15 * 60 * 1000)
+    if (recent.length >= 5) return reply(429, { error: 'limit' })
+
     const orderId = `tk-${randomUUID()}`
     const order = getFirestore().doc(`orders/${orderId}`)
     await order.set({ uid: user.uid, ...item, status: 'pending', createdAt: FieldValue.serverTimestamp() })
