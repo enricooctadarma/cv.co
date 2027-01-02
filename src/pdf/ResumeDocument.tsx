@@ -1,3 +1,4 @@
+import Watermark from './Watermark'
 import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import { papers, usePrefs, type Lang, type Paper, type TextStyle } from '../store/usePrefs'
@@ -30,7 +31,7 @@ const css = (v: TextStyle) => ({
 })
 const url = (link: string) => (link.startsWith('http') ? link : `https://${link}`)
 
-export default function ResumeDocument({ data, paper, lang }: { data: CvData; paper: Paper; lang: Lang }) {
+export default function ResumeDocument({ data, paper, lang, watermark }: { data: CvData; paper: Paper; lang: Lang; watermark?: boolean }) {
   const { styles, line } = usePrefs.getState()
   const t = labels[lang]
 
@@ -132,6 +133,7 @@ export default function ResumeDocument({ data, paper, lang }: { data: CvData; pa
         {section(t.lang, data.languages.length, (
           <Text>{data.languages.map((l) => (l.level ? `${l.name} (${l.level})` : l.name)).join(', ')}</Text>
         ))}
+        {watermark && <Watermark />}
       </Page>
     </Document>
   )

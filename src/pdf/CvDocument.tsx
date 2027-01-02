@@ -1,3 +1,4 @@
+import Watermark from './Watermark'
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import { papers, type Lang, type Paper, type Simple } from '../store/usePrefs'
@@ -32,10 +33,9 @@ const s = StyleSheet.create({
 
 type BlockProps = { title: string; show: unknown; children: ReactNode }
 
-export default function CvDocument({ data, template = 'modern', paper = 'A4', lang = 'id', look }: {
-  data: CvData; template?: Template; paper?: Paper; lang?: Lang; look?: Simple
-}) {
-  if (template === 'resume') return <ResumeDocument data={data} paper={paper} lang={lang} />
+export default function CvDocument({ data, template = 'modern', paper = 'A4', lang = 'id', look, watermark }: {
+  data: CvData; template?: Template; paper?: Paper; lang?: Lang; look?: Simple; watermark?: boolean }) {
+  if (template === 'resume') return <ResumeDocument data={data} paper={paper} lang={lang} watermark={watermark} />
 
   const t = labels[lang]
   const modern = template === 'modern'
@@ -113,6 +113,7 @@ export default function CvDocument({ data, template = 'modern', paper = 'A4', la
         ) : (
           <View style={s.ats}>{photo}{content}{extra}</View>
         )}
+        {watermark && <Watermark />}
       </Page>
     </Document>
   )

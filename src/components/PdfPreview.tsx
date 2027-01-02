@@ -1,3 +1,4 @@
+import { cloneElement, type ReactElement } from 'react'
 import { pdf } from '@react-pdf/renderer'
 import * as pdfjs from 'pdfjs-dist'
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
@@ -21,7 +22,7 @@ export default function PdfPreview({ doc }: { doc: Parameters<typeof pdf>[0] }) 
   useEffect(() => {
     let cancelled = false
     const run = async () => {
-      const blob = await pdf(doc).toBlob()
+      const blob = await pdf(cloneElement(doc as ReactElement<{ watermark?: boolean }>, { watermark: true }) as typeof doc).toBlob()
       const task = pdfjs.getDocument({ data: await blob.arrayBuffer() })
       const file = await task.promise
       const pages: HTMLCanvasElement[] = []
