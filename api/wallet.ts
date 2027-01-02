@@ -1,10 +1,9 @@
+import { getSettings } from './_settings.js'
 import { createHash } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 
-const STARTER = 100
-const COST = 10 // token per unduhan
 const reply = (status: number, body: object) => Response.json(body, { status })
 
 // Tanpa body: klaim token starter. { check }: cek hak klaim. { doc }: potong token untuk unduhan.
@@ -20,6 +19,10 @@ export async function POST(request: Request) {
     if (!user?.email || !user.email_verified) return reply(401, { error: 'unauthorized' })
 
     const db = getFirestore()
+    const settings = await getSettings()
+    if (settings.maintenance) return reply(503, { error: 'maintenance' })
+    const STARTER = settings.starter
+    const COST = settings.cost
     const wallet = db.doc(`wallets/${user.uid}`)
     const body = (await request.json().catch(() => ({}))) as { doc?: string; check?: boolean }
 

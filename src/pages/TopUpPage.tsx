@@ -1,3 +1,4 @@
+import { useSettings } from '../store/useSettings'
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -9,10 +10,10 @@ import { useT } from '../i18n'
 import { downloadReceipt } from '../pdf/receiptPdf'
 import { claimStarter } from '../store/useProfile'
 
-const packs = [
-  { name: ['Hemat', 'Saver'] as const, tokens: 20, price: 10000 },
-  { name: ['Populer', 'Popular'] as const, tokens: 50, price: 20000 },
-  { name: ['Puas', 'Max'] as const, tokens: 100, price: 35000 },
+const packNames = [
+  ['Hemat', 'Saver'] as const,
+  ['Populer', 'Popular'] as const,
+  ['Puas', 'Max'] as const,
 ]
 
 type Order = { id: string; tokens: number; price: number; status: 'pending' | 'paid' | 'failed'; qrUrl?: string; createdAt?: { toMillis: () => number } }
@@ -20,6 +21,8 @@ const LIFETIME = 15 * 60 * 1000 // masa berlaku QR, sama dengan di api/pay.ts
 type Wallet = { balance: number; starterClaimed: boolean }
 
 export default function TopUpPage() {
+  const { packs: prices, starter, cost } = useSettings()
+  const packs = prices.map((p, i) => ({ ...p, name: packNames[i] }))
   const t = useT()
   const navigate = useNavigate()
   const [wallet, setWallet] = useState<Wallet | null>(null)
@@ -175,9 +178,9 @@ export default function TopUpPage() {
 
       {wallet && !wallet.starterClaimed && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-600 bg-white p-5">
-          <p className="text-sm">{t('Akun baru dapat 100 token, cukup untuk 10 unduhan.', 'New accounts get 100 tokens, enough for 10 downloads.')}</p>
+          <p className="text-sm">{t(`Akun baru dapat ${starter} token, cukup untuk ${Math.floor(starter / cost)} unduhan.`, `New accounts get ${starter} tokens, enough for ${Math.floor(starter / cost)} downloads.`)}</p>
           <button type="button" onClick={claim} disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
-            {busy ? t('Mengklaim...', 'Claiming...') : t('Klaim 100 token', 'Claim 100 tokens')}
+            {busy ? t('Mengklaim...', 'Claiming...') : t(`Klaim ${starter} token`, `Claim ${starter} tokens`)}
           </button>
         </div>
       )}
@@ -189,7 +192,7 @@ export default function TopUpPage() {
             <input type="radio" name="pack" checked={picked === i} onChange={() => setPicked(i)} className="accent-teal-700" />
             <span className="flex-1">
               <span className="block font-bold">{p.tokens} token</span>
-              <span className="text-xs text-slate-500">{t(p.name[0], p.name[1])}, {t(`${p.tokens / 10} unduhan`, `${p.tokens / 10} downloads`)}</span>
+              <span className="text-xs text-slate-500">{t(p.name[0], p.name[1])}, {t(`${p.tokens / cost} unduhan`, `${p.tokens / cost} downloads`)}</span>
             </span>
             <span className="font-medium">Rp{p.price.toLocaleString('id-ID')}</span>
           </label>

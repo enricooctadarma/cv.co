@@ -1,14 +1,9 @@
+import { getSettings } from './_settings.js'
 import { randomUUID } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 
-// Harga ditentukan di server, browser hanya mengirim nomor paket
-const packs = [
-  { tokens: 20, price: 10000 },
-  { tokens: 50, price: 20000 },
-  { tokens: 100, price: 35000 },
-]
 const reply = (status: number, body: object) => Response.json(body, { status })
 
 export async function POST(request: Request) {
@@ -51,7 +46,10 @@ export async function POST(request: Request) {
       })
       return reply(200, { status })
     }
-    const item = packs[pack ?? -1]
+    const settings = await getSettings()
+    // Cek status pembayaran tetap jalan saat perbaikan, hanya pesanan baru yang ditolak
+    if (settings.maintenance) return reply(503, { error: 'maintenance' })
+    const item = settings.packs[pack ?? -1]
     if (!item) return reply(400, { error: 'pack' })
 
     // Maksimal 5 QR per 15 menit per akun

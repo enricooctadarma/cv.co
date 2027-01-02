@@ -1,3 +1,4 @@
+import { useSettings } from '../store/useSettings'
 import { pdf } from '@react-pdf/renderer'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
@@ -9,6 +10,7 @@ type Props = { doc: Parameters<typeof pdf>[0]; fileName: string; missing?: strin
 
 export default function DownloadButton({ doc, fileName, missing }: Props) {
   const t = useT()
+  const { cost } = useSettings()
   const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
 
@@ -47,7 +49,7 @@ export default function DownloadButton({ doc, fileName, missing }: Props) {
       <div className="flex gap-2">
         <button type="button" onClick={download} disabled={!!missing || busy}
           className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
-          {busy ? t('Menyiapkan...', 'Preparing...') : t('Unduh PDF (10 token)', 'Download PDF (10 tokens)')}
+          {busy ? t('Menyiapkan...', 'Preparing...') : t(`Unduh PDF (${cost} token)`, `Download PDF (${cost} tokens)`)}
         </button>
       </div>
       {missing && <p className="text-xs text-amber-600">{missing}</p>}

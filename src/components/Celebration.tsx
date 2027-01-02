@@ -1,23 +1,25 @@
+import { useSettings } from '../store/useSettings'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
 
 const colors = ['#0f766e', '#14b8a6', '#99f6e4', '#f59e0b', '#fcd34d']
 
-// Efek berhasil satu layar penuh: ledakan, hujan konfeti, dan angka yang naik ke 100
+// Efek berhasil satu layar penuh: ledakan, hujan konfeti, dan angka yang naik
 export default function Celebration({ onClose }: { onClose: () => void }) {
   const t = useT()
+  const { starter } = useSettings()
   const [count, setCount] = useState(0)
 
   useEffect(() => {
     const start = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
       const done = Math.min(1, Math.max(0, (now - start) / 1200))
-      setCount(Math.round(100 * (1 - (1 - done) ** 3)))
+      setCount(Math.round(starter * (1 - (1 - done) ** 3)))
       if (done < 1) frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
-  }, [])
+  }, [starter])
 
   return createPortal(
     <div className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-slate-900/75 p-4 backdrop-blur-sm">

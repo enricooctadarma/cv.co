@@ -1,3 +1,4 @@
+import { useSettings } from '../store/useSettings'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { confirmDialog, toast } from '../components/Feedback'
 import Select from '../components/Select'
@@ -182,5 +183,48 @@ export function Reports() {
       <Empty items={reports} />
       {reports?.map((r) => <ReportCard key={r.id} report={r} onSaved={load} />)}
     </div>
+  )
+}
+export function SettingsForm() {
+  const live = useSettings()
+  const [form, setForm] = useState(live)
+  const [dirty, setDirty] = useState(false)
+  useEffect(() => { if (!dirty) setForm(live) }, [live, dirty])
+  const set = (patch: Partial<typeof live>) => { setForm({ ...form, ...patch }); setDirty(true) }
+  const setPack = (i: number, key: 'tokens' | 'price', value: number) => set({ packs: form.packs.map((p, n) => (n === i ? { ...p, [key]: value } : p)) })
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!(await confirmDialog('Simpan pengaturan? Langsung berlaku untuk semua user.', true))) return
+    try {
+      await api({ action: 'settings', settings: form })
+      setDirty(false)
+      toast('Pengaturan disimpan')
+    } catch (error) {
+      toast((error as Error).message, 'error')
+    }
+  }
+
+  const number = (label: string, value: number, onChange: (n: number) => void, min: number) => (
+    <label className="block">{label}<input required type="number" min={min} step="1" value={value} onChange={(e) => onChange(Number(e.target.value))} className={`${field} mt-1 w-full`} /></label>
+  )
+
+  return (
+    <form onSubmit={save} className={`${card} space-y-3`}>
+      {form.packs.map((p, i) => (
+        <div key={i} className="grid grid-cols-2 gap-2">
+          {number(`Paket ${i + 1}: token`, p.tokens, (n) => setPack(i, 'tokens', n), 1)}
+          {number('Harga (Rp)', p.price, (n) => setPack(i, 'price', n), 1000)}
+        </div>
+      ))}
+      {number('Token gratis akun baru', form.starter, (n) => set({ starter: n }), 0)}
+      {number('Token per unduhan', form.cost, (n) => set({ cost: n }), 1)}
+      {number('Batas ringkasan AI per hari', form.aiLimit, (n) => set({ aiLimit: n }), 0)}
+      <label className="block">Pengumuman di web (kosongkan untuk menyembunyikan)
+        <textarea maxLength={300} rows={2} value={form.announcement} onChange={(e) => set({ announcement: e.target.value })} className={`${field} mt-1 w-full`} />
+      </label>
+      <label className="flex gap-2"><input type="checkbox" checked={form.maintenance} onChange={(e) => set({ maintenance: e.target.checked })} />Mode perbaikan</label>
+      <button type="submit" disabled={!dirty} className="w-full rounded-lg bg-teal-700 py-2 font-medium text-white disabled:opacity-40">Simpan</button>
+    </form>
   )
 }

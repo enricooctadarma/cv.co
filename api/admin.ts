@@ -1,3 +1,4 @@
+import { getSettings } from './_settings.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth, type UserRecord } from 'firebase-admin/auth'
 import { FieldValue, getFirestore, type DocumentData, type QueryDocumentSnapshot } from 'firebase-admin/firestore'
@@ -24,7 +25,7 @@ export async function POST(request: Request) {
     const admins = (process.env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((e) => e.trim())
     if (!admin?.email || !admin.email_verified || !admins.includes(admin.email.toLowerCase())) return reply(403, { error: 'forbidden' })
 
-    const body = (await request.json()) as { action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string; reportId?: string; status?: string; note?: string }
+    const body = (await request.json()) as { action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string; reportId?: string; status?: string; note?: string; settings?: Awaited<ReturnType<typeof getSettings>> }
     const { action, uid, from = 0, to = Date.now() } = body
 
     const allUsers = async () => {
@@ -107,6 +108,23 @@ export async function POST(request: Request) {
       if (!before) return reply(404, { error: 'report' })
       await ref.update({ status, note: String(body.note ?? '').slice(0, 1000) })
       await addLog('report', body.reportId!, before.status, status)
+      return reply(200, { ok: true })
+    }
+
+    if (action === 'settings') {
+      const next = body.settings
+      const int = (v: unknown, min: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= 10_000_000
+      const valid = next && next.packs?.length === 3 && next.packs.every((p) => int(p.tokens, 1) && int(p.price, 1000))
+        && int(next.starter, 0) && int(next.cost, 1) && int(next.aiLimit, 0)
+        && typeof next.announcement === 'string' && typeof next.maintenance === 'boolean'
+      if (!valid) return reply(400, { error: 'input' })
+      const before = await getSettings()
+      const clean = {
+        packs: next.packs.map((p) => ({ tokens: p.tokens, price: p.price })), starter: next.starter, cost: next.cost,
+        aiLimit: next.aiLimit, announcement: next.announcement.slice(0, 300), maintenance: next.maintenance,
+      }
+      await db.doc('settings/app').set(clean)
+      await addLog('settings', 'app', JSON.stringify(before), JSON.stringify(clean))
       return reply(200, { ok: true })
     }
 

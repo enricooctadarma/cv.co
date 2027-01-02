@@ -1,3 +1,4 @@
+import { useSettings } from '../store/useSettings'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { auth } from '../firebase'
@@ -16,6 +17,7 @@ const skipKey = 'cv_co_claim_later'
 // Isi profil satu halaman per pertanyaan, lalu klaim token kalau masih berhak
 export default function Onboarding() {
   const t = useT()
+  const { starter, cost } = useSettings()
   const navigate = useNavigate()
   const { lang, set } = usePrefs()
   const user = auth.currentUser!
@@ -107,7 +109,7 @@ export default function Onboarding() {
     [t('Siapa nama panggilanmu?', 'What should we call you?'), t('Dipakai di profil dan sapaan.', 'Used on your profile and greeting.')],
     [t('Berapa umurmu?', 'How old are you?'), t('Umur 13 sampai 100 tahun.', 'Ages 13 to 100.')],
     [t('Kamu sebagai apa?', 'What do you do?'), t('Pilih yang paling cocok.', 'Pick the closest one.')],
-    [t('Ambil token gratismu', 'Get your free tokens'), t('Cukup untuk 10 unduhan PDF.', 'Enough for 10 PDF downloads.')],
+    [t('Ambil token gratismu', 'Get your free tokens'), t(`Cukup untuk ${Math.floor(starter / cost)} unduhan PDF.`, `Enough for ${Math.floor(starter / cost)} PDF downloads.`)],
   ]
   const total = eligible ? 4 : 3
   const current = step === 'claim' ? 3 : page
@@ -156,7 +158,7 @@ export default function Onboarding() {
           </form>
         ) : (
           <div className="text-center">
-            <p className="text-5xl font-bold">100</p>
+            <p className="text-5xl font-bold">{starter}</p>
             <p className="mb-5 text-sm text-slate-500">token</p>
             <button type="button" onClick={claim} disabled={busy} className={button}>
               {busy ? t('Sebentar...', 'One moment...') : t('Klaim sekarang', 'Claim now')}

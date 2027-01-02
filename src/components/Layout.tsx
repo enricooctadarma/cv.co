@@ -1,3 +1,4 @@
+import { useSettings } from '../store/useSettings'
 import { toast } from './Feedback'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { useEffect, useRef, useState } from 'react'
@@ -19,6 +20,7 @@ export default function Layout() {
   const user = auth.currentUser
   const name = useDisplayName()
   const editing = /^\/(cv|surat)\//.test(pathname)
+  const settings = useSettings()
   const menu = useRef<HTMLDetailsElement>(null)
   const [balance, setBalance] = useState<number | null>(null)
 
@@ -69,7 +71,10 @@ export default function Layout() {
         </div>
         {editing && <p role="status" className={`mx-auto max-w-7xl px-4 pb-1.5 text-right text-xs ${tones[status]}`}>{saved}</p>}
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5"><Outlet /></main>
+      {settings.announcement && <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-sm text-amber-800">{settings.announcement}</p>}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5">{settings.maintenance
+          ? <p role="status" className="py-20 text-center font-bold">{t('Web sedang dalam perbaikan. Coba lagi nanti.', 'Under maintenance. Please try again later.')}</p>
+          : <Outlet />}</main>
       <Footer />
       <Onboarding />
     </div>
