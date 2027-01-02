@@ -9,31 +9,6 @@ import { roleLabel } from '../roles'
 import { docPath, maxDocs, modified, useDocs, type Doc } from '../store/useDocs'
 import { useDisplayName, useProfile } from '../store/useProfile'
 
-function SampleCv() {
-  const t = useT()
-  const sections = [
-    [t('Profil', 'Profile'), 'Web Developer', t('Membuat aplikasi web yang rapi dan mudah dipakai.', 'Builds clean, easy to use web apps.')],
-    [t('Proyek', 'Project'), 'CV.Enrico', t('Web pembuat CV dan surat lamaran dengan unduhan PDF.', 'A CV and cover letter builder with PDF download.')],
-    [t('Keahlian', 'Skills'), 'React, TypeScript', 'Tailwind CSS, Firebase, Vite'],
-  ]
-  return (
-    <figure className="mx-auto w-full max-w-sm">
-      <div className="paper lift rotate-1 rounded-xl bg-white p-7 font-serif text-slate-900 shadow-2xl">
-        <p className="text-center text-xl font-bold uppercase">Enrico Octadarma</p>
-        <p className="text-center text-[11px] text-slate-500">github.com/enricooctadarma</p>
-        {sections.map(([title, head, text]) => (
-          <div key={title} className="mt-4 text-xs">
-            <p className="border-b border-slate-800 pb-0.5 font-bold uppercase">{title}</p>
-            <p className="mt-1.5 font-bold">{head}</p>
-            <p className="text-slate-600">{text}</p>
-          </div>
-        ))}
-      </div>
-      <figcaption className="mt-4 text-center text-xs text-slate-500">{t('Contoh CV', 'Sample CV')}</figcaption>
-    </figure>
-  )
-}
-
 export function Welcome() {
   const t = useT()
   const steps = [
@@ -52,9 +27,9 @@ export function Welcome() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 pb-16">
-        <div className="grid items-center gap-10 py-10 lg:grid-cols-2">
-          <div className="fade-up space-y-6">
-            <h1 className="min-h-[3.9em] text-4xl font-bold leading-tight sm:text-6xl lg:min-h-[5.2em] xl:min-h-[3.9em]">
+        <div className="py-10 sm:py-16">
+          <div className="fade-up max-w-3xl space-y-6">
+            <h1 className="min-h-[3.9em] text-4xl font-bold leading-tight sm:min-h-[2.6em] sm:text-6xl">
               <Rotating lines={[
                 t('CV rapi, lamaran lebih percaya diri', 'A clean CV, a confident application'),
                 t('Satu data, banyak CV untuk tiap posisi', 'One profile, a CV for every role'),
@@ -64,10 +39,9 @@ export function Welcome() {
             <p className="max-w-md text-lg text-slate-600">{t('Isi datamu sekali, lalu pakai untuk CV dan surat lamaran.', 'Enter your data once, use it for your CV and cover letter.')}</p>
             <Link to="/dashboard" className="inline-block rounded-full bg-teal-700 px-8 py-3 font-bold text-white shadow-lg shadow-teal-700/25 hover:-translate-y-1 hover:bg-teal-800">{t('Mulai sekarang', 'Get started')}</Link>
           </div>
-          <SampleCv />
         </div>
         <section className="mt-2">
-          <h2 className="text-center text-2xl font-bold">{t('Cara pakai', 'How it works')}</h2>
+          <h2 className="text-2xl font-bold">{t('Cara pakai', 'How it works')}</h2>
           <ol className="mt-8 grid gap-4 sm:grid-cols-3">
             {steps.map(([title, text], i) => (
               <li key={title} className="lift rounded-2xl border border-transparent bg-white p-6 shadow-sm">
