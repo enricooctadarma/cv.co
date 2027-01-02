@@ -74,8 +74,8 @@ export async function POST(request: Request) {
       return reply(200, {
         users: users.map((u, i) => ({
           uid: u.uid, email: u.email ?? '-', disabled: u.disabled,
-          name: docs[i * 2 + 1].data()?.name ?? u.displayName ?? '-',
-          role: docs[i * 2 + 1].data()?.role ?? '-',
+        name: String(docs[i * 2 + 1].data()?.name ?? u.displayName ?? '-'),
+        role: String(docs[i * 2 + 1].data()?.role ?? '-'),
           balance: docs[i * 2].data()?.balance ?? 0,
           created: Date.parse(u.metadata.creationTime),
           lastLogin: Date.parse(u.metadata.lastSignInTime) || 0,
