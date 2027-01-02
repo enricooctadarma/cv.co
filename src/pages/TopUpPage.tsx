@@ -31,8 +31,9 @@ export default function TopUpPage() {
       const res = await fetch('/api/wallet', { method: 'POST', headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}` } })
       if (res.ok) toast(t('10 token masuk ke saldomu', '10 tokens added'))
       else if (res.status === 409) toast(t('Token starter untuk email ini sudah pernah diklaim', 'This email already claimed the starter tokens'), 'error')
-      else throw new Error(String(res.status))
-    } catch {
+      else throw new Error(`${res.status} ${(await res.text()).slice(0, 150)}`)
+    } catch (e) {
+      alert(String(e))
       toast(t('Gagal klaim. Coba lagi.', 'Claim failed. Try again.'), 'error')
     } finally {
       setBusy(false)
