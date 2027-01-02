@@ -1,5 +1,6 @@
 import { logError } from './_log.js'
 import { getSettings } from './_settings.js'
+import { createHash } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
@@ -22,7 +23,8 @@ export async function POST(request: Request) {
   const db = getFirestore()
   const settings = await getSettings()
   if (settings.maintenance) return reply(503, { error: 'maintenance' })
-  const usage = db.doc(`aiUsage/${user.uid}`)
+  // Dihitung per email, jadi hapus akun lalu daftar lagi tidak mereset batas
+  const usage = db.doc(`aiUsage/${createHash('sha256').update((user.email ?? user.uid).toLowerCase()).digest('hex')}`)
   const day = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10) // tanggal WIB
   const allowed = await db.runTransaction(async (tx) => {
     const data = (await tx.get(usage)).data()

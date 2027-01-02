@@ -39,17 +39,19 @@ export async function POST(request: Request) {
       } while (page)
       return users
     }
+    // Akun admin tidak ikut di daftar dan hitungan pengguna
+    const members = async () => (await allUsers()).filter((u) => !admins.includes((u.email ?? '').toLowerCase()))
     const between = async (name: string, field: string) =>
       (await db.collection(name).where(field, '>=', new Date(from)).where(field, '<=', new Date(to)).get()).docs.map(row) as DocumentData[]
 
     if (action === 'summary') {
       const [users, orders, paid, logs, ai] = await Promise.all([
-        allUsers(), between('orders', 'createdAt'), between('orders', 'paidAt'), between('tokenLog', 'at'), db.collection('aiUsage').get(),
+        members(), between('orders', 'createdAt'), between('orders', 'paidAt'), between('tokenLog', 'at'), db.collection('aiUsage').get(),
       ])
       const joined = users.map((u) => Date.parse(u.metadata.creationTime)).filter((at) => at >= from && at <= to)
       const downloads = logs.filter((l) => l.type === 'download')
       const today = new Date(Date.now() + 7 * 3600 * 1000).toISOString().slice(0, 10)
-      const emails = new Map(users.map((u) => [u.uid, u.email]))
+      const emails = new Map((await allUsers()).map((u) => [u.uid, u.email]))
       const withEmail = (list: DocumentData[]) => list.sort((a, b) => b.createdAt - a.createdAt).slice(0, 10).map((o) => ({ ...o, email: emails.get(o.uid) ?? '-' }))
       return reply(200, {
         totalUsers: users.length,
@@ -67,15 +69,15 @@ export async function POST(request: Request) {
     }
 
     if (action === 'users') {
-      const users = await allUsers()
+      const users = await members()
       const refs = users.flatMap((u) => [db.doc(`wallets/${u.uid}`), db.doc(`users/${u.uid}/profile/info`)])
       const docs: DocumentData[] = []
       for (let i = 0; i < refs.length; i += 500) docs.push(...await db.getAll(...refs.slice(i, i + 500)))
       return reply(200, {
         users: users.map((u, i) => ({
           uid: u.uid, email: u.email ?? '-', disabled: u.disabled,
-        name: String(docs[i * 2 + 1].data()?.name ?? u.displayName ?? '-'),
-        role: String(docs[i * 2 + 1].data()?.role ?? '-'),
+          name: String(docs[i * 2 + 1].data()?.name ?? u.displayName ?? '-'),
+          role: String(docs[i * 2 + 1].data()?.role ?? '-'),
           balance: docs[i * 2].data()?.balance ?? 0,
           created: Date.parse(u.metadata.creationTime),
           lastLogin: Date.parse(u.metadata.lastSignInTime) || 0,

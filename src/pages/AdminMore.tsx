@@ -2,6 +2,7 @@ import { useSettings } from '../store/useSettings'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { confirmDialog, toast } from '../components/Feedback'
 import Select from '../components/Select'
+import Suggest from '../components/Suggest'
 import { Badge, button, card, date, field, Note, primary, rupiah, Segmented } from '../components/AdminUi'
 import { api } from './AdminPage'
 
@@ -26,6 +27,12 @@ export function Tokens() {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<'add' | 'sub'>('add')
+  const [emails, setEmails] = useState<string[]>([])
+  useEffect(() => {
+    api<{ users: { email: string }[] }>({ action: 'users' })
+      .then((d) => setEmails(d.users.map((u) => u.email).filter((v) => v !== '-').sort()))
+      .catch((e) => toast(e.message, 'error'))
+  }, [])
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
@@ -51,7 +58,7 @@ export function Tokens() {
     <div className="grid items-start gap-4 lg:grid-cols-[20rem_1fr]">
       <form onSubmit={save} className={`${card} space-y-4`}>
         <Segmented options={[['add', '+ Tambah'], ['sub', '− Kurangi']] as const} value={mode} onChange={setMode} />
-        <label className={label}>Email user<input required type="email" placeholder="nama@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
+        <label className={label}>Email user<Suggest options={emails} required type="email" placeholder="Ketik atau pilih email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
         <div>
           <label className={label}>Jumlah token<input required type="number" min="1" max="10000" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
           <div className="mt-2 flex gap-2">

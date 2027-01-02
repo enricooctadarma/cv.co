@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { create } from 'zustand'
 import { auth } from '../firebase'
 
@@ -29,18 +28,4 @@ export function useReplies() {
   const { uid, items } = useStore()
   const mine = uid === auth.currentUser?.uid ? items : []
   return { items: mine, unread: mine.filter((i) => i.unread).length }
-}
-
-// Dipasang sekali di Layout: cek saat dibuka, tiap 2 menit, dan saat kembali ke tab ini
-export function useWatchReplies() {
-  useEffect(() => {
-    const refresh = () => { if (!document.hidden) loadReplies() }
-    refresh()
-    const timer = window.setInterval(refresh, 120_000)
-    document.addEventListener('visibilitychange', refresh)
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', refresh)
-    }
-  }, [])
 }

@@ -17,7 +17,9 @@ export async function POST(request: Request) {
 
     const body = (await request.json().catch(() => ({}))) as { category?: string; message?: string; orderId?: string; downloadError?: string }
     if (body.downloadError) {
-      await logError('unduhan', String(body.downloadError), user.uid)
+      // Maksimal 20 catatan per akun, supaya tidak bisa dipakai membanjiri database
+      const logged = await getFirestore().collection('errors').where('uid', '==', user.uid).limit(20).get()
+      if (logged.size < 20) await logError('unduhan', String(body.downloadError).slice(0, 500), user.uid)
       return reply(200, { ok: true })
     }
     const message = String(body.message ?? '').trim().slice(0, 1000)
