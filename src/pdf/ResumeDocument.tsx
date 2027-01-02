@@ -2,13 +2,13 @@ import Watermark from './Watermark'
 import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import { papers, type Lang, type Line, type Paper, type Part, type TextStyle } from '../store/usePrefs'
-import type { CvData, Experience } from '../types/cv'
-import { formatMonth } from './dates'
+import { jobTypes, type CvData, type Experience } from '../types/cv'
+import { certDate, formatMonth } from './dates'
 import { asHtml, richPdf } from './richPdf'
 
 const labels = {
-  id: { locale: 'id-ID', now: 'Sekarang', edu: 'Pendidikan', work: 'Pengalaman Profesional', org: 'Pengalaman Organisasi', volunteer: 'Aktivitas & Relawan', cert: 'Pelatihan & Sertifikasi', pro: 'Proyek', skill: 'Keahlian', lang: 'Bahasa', tech: 'Keahlian Teknis' },
-  en: { locale: 'en-US', now: 'Present', edu: 'Education', work: 'Professional Experience', org: 'Organizational Experience', volunteer: 'Activities & Volunteering', cert: 'Training & Certifications', pro: 'Projects', skill: 'Skills', lang: 'Languages', tech: 'Technical Skills' },
+  id: { locale: 'id-ID', now: 'Sekarang', edu: 'Pendidikan', work: 'Pengalaman Profesional', org: 'Pengalaman Organisasi', volunteer: 'Aktivitas & Relawan', cert: 'Pelatihan & Sertifikasi', pro: 'Proyek', skill: 'Keahlian', lang: 'Bahasa', tech: 'Hard Skills', gpa: 'IPK', code: 'Kode sertifikat' },
+  en: { locale: 'en-US', now: 'Present', edu: 'Education', work: 'Professional Experience', org: 'Organizational Experience', volunteer: 'Activities & Volunteering', cert: 'Training & Certifications', pro: 'Projects', skill: 'Skills', lang: 'Languages', tech: 'Hard Skills', gpa: 'GPA', code: 'Credential ID' },
 }
 
 const borders = StyleSheet.create({
@@ -70,7 +70,6 @@ export default function ResumeDocument({ data, paper, lang, styles, line, waterm
 
   const month = (m: string) => formatMonth(m, t.locale)
   const range = (a?: string, b?: string) => (a ? `${month(a)} – ${b ? month(b) : t.now}` : b ? month(b) : '')
-  const of = (category: string) => data.experiences.filter((e) => (e.category || '') === category)
   const links = [data.linkedin, ...data.website.split(',')].map((l) => l.trim()).filter(Boolean)
   const contact = [[data.address, data.province].filter(Boolean).join(', '), data.phone, data.email].filter(Boolean)
 
@@ -81,7 +80,7 @@ export default function ResumeDocument({ data, paper, lang, styles, line, waterm
       <View key={e.id} style={s.item}>
         {!same && row(e.company, date)}
         <View style={s.between}>
-          <Text>{e.position}</Text>
+          <Text>{[e.position, jobTypes[e.category]?.[lang === 'id' ? 0 : 1]].filter(Boolean).join(' · ')}</Text>
           {same && !!date && <Text style={s.date}>({date})</Text>}
         </View>
         {richPdf(asHtml(e.description, true))}
@@ -103,15 +102,19 @@ export default function ResumeDocument({ data, paper, lang, styles, line, waterm
         <View style={s.summary}>{richPdf(asHtml(data.summary))}</View>
 
         {section(t.edu, data.educations.length, data.educations.map((e) => (
-          <View key={e.id} style={s.item}>{row(e.school, range(e.start, e.end))}<Text>{e.major}</Text></View>
+          <View key={e.id} style={s.item}>
+            {row([e.school, e.location].filter(Boolean).join(', '), range(e.start, e.end))}
+            <Text>{[e.major, e.gpa && `${t.gpa}: ${e.gpa}`].filter(Boolean).join(', ')}</Text>
+          </View>
         )))}
-        {section(t.work, of('').length, experience(of('')))}
-        {section(t.org, of('org').length, experience(of('org')))}
-        {section(t.volunteer, of('volunteer').length, experience(of('volunteer')))}
+        {section(t.work, data.experiences.length, experience(data.experiences))}
+        {section(t.org, data.organizations.length, experience(data.organizations))}
+        {section(t.volunteer, data.activities.length, experience(data.activities))}
         {section(t.cert, data.certificates.length, data.certificates.map((c) => (
           <View key={c.id} style={s.item}>
-            {row(c.name, c.year)}
-            <Text>{c.issuer}</Text>
+            {row(c.name, certDate(c, t.locale))}
+            {!!c.issuer && <Text>{c.issuer}</Text>}
+            {!!c.code && <Text>{t.code}: {c.code}</Text>}
             {richPdf(asHtml(c.description))}
           </View>
         )))}

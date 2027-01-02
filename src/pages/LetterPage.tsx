@@ -23,7 +23,7 @@ const input = 'mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3
 const label = 'block text-xs font-medium text-slate-500'
 const fields = [
   ['company', 'Nama perusahaan', 'Company', []],
-  ['position', 'Posisi yang dilamar', 'Position', ['Web Developer', 'Frontend Developer', 'Backend Developer', 'Full Stack Developer', 'Mobile Developer', 'UI/UX Designer', 'Staff Administrasi']],
+  ['position', 'Posisi yang dilamar', 'Position', ['Staff Administrasi', 'Customer Service', 'Sales Marketing', 'Akuntan', 'Perawat', 'Guru', 'Desainer Grafis', 'Operator Produksi', 'Web Developer', 'Barista']],
   ['source', 'Sumber lowongan (opsional)', 'Vacancy source (optional)', ['LinkedIn', 'Jobstreet', 'Glints', 'Website perusahaan', 'Instagram', 'Job fair']],
   ['city', 'Kota penulisan surat', 'City', ['Medan', 'Deli Serdang', 'Pekanbaru', 'Jakarta', 'Bandung', 'Surabaya', 'Batam']],
   ['attachments', 'Lampiran', 'Attachments', ['CV', 'CV, Ijazah, Transkrip Nilai', 'CV, Ijazah, Transkrip Nilai, Sertifikat, Portofolio']],
@@ -52,7 +52,7 @@ function Editor({ doc }: { doc: LetterDoc }) {
   const createDraft = async () => {
     if (info.body && !(await confirmDialog(t('Ganti isi surat yang sekarang?', 'Replace the current letter?'), true))) return
     const { company, position, source } = info
-    const last = data.experiences.find((e) => !e.category)
+    const last = data.experiences[0]
     const place = last?.company.split('|')[0].trim()
     const skills = data.skills.join(', ')
     update({ body: toHtml([

@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Template } from '../pdf/CvDocument'
 import type { CvData } from '../types/cv'
-import { emptyData, type SavedCv } from './useCvStore'
+import { emptyData, upgradeData, type SavedCv } from './useCvStore'
 import { emptyLetter, type LetterInfo } from './useLetterStore'
 import type { Lang, Paper } from './usePrefs'
 
@@ -31,6 +31,8 @@ export const modified = (time: number, lang: 'id' | 'en') => {
   return `${date} (${ago})`
 }
 
+export const upgradeDocs = (docs: Doc[]) => docs.map((d) => (d.kind === 'cv' ? { ...d, data: upgradeData(d.data) } : d))
+
 const stable = (value: unknown) =>
   JSON.stringify(value, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
 
@@ -53,7 +55,10 @@ export const useDocs = create<DocsStore>()(
       }),
       remove: (id) => set((s) => ({ docs: s.docs.filter((d) => d.id !== id) })),
     }),
-    { name: 'cv_co_docs' },
+    {
+      name: 'cv_co_docs',
+      merge: (persisted, current) => ({ ...current, docs: upgradeDocs((persisted as Partial<DocsStore> | undefined)?.docs ?? []) }),
+    },
   ),
 )
 
@@ -71,7 +76,7 @@ export function fromLegacy({ cv, cvs, letter, prefs }: Legacy): Doc[] {
     Object.entries(data ?? {}).some(([k, v]) => k !== 'bullet' && (Array.isArray(v) ? v.length : v))
   const docs: Doc[] = list.filter((c) => filled(c.data)).map((c) => ({
     ...base(), id: c.id ?? 'utama', kind: 'cv', name: c.name, template: prefs?.template ?? 'resume',
-    data: { ...emptyData, ...c.data },
+    data: upgradeData(c.data),
   }))
   if (letter?.company || letter?.body) {
     docs.push({

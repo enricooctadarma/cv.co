@@ -29,7 +29,10 @@ const inline = (node: Node): ReactNode =>
   })
 
 export function richPdf(html: string) {
-  return Array.from(parse(html).children).map((el, i) => {
+  const blocks = Array.from(parse(html).children)
+  // Editor menyisakan paragraf kosong setelah daftar, yang membuat jarak antar bagian melebar
+  while (blocks.length && !blocks[blocks.length - 1].textContent?.trim()) blocks.pop()
+  return blocks.map((el, i) => {
     if (el.nodeName === 'UL' || el.nodeName === 'OL') {
       return (
         <View key={i} style={{ marginBottom: 4 }}>

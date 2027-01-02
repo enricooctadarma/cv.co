@@ -5,7 +5,7 @@ import { confirmDialog, toast } from './components/Feedback'
 import { auth, db } from './firebase'
 import { emptyCvState, useCvStore } from './store/useCvStore'
 import { emptyLetter, useLetterStore } from './store/useLetterStore'
-import { fromLegacy, useDocs, type Legacy } from './store/useDocs'
+import { fromLegacy, upgradeDocs, useDocs, type Legacy } from './store/useDocs'
 import { usePrefs } from './store/usePrefs'
 
 export const useSync = create<{ status: 'saved' | 'saving' | 'error' }>()(() => ({ status: 'saved' }))
@@ -63,7 +63,7 @@ export async function startSync(uid: string) {
   if (owner && owner !== uid) clearLocal()
   const saved = snap.data()
   if (saved && !pending) {
-    useDocs.setState({ docs: saved.docs ?? fromLegacy(saved as Legacy) })
+    useDocs.setState({ docs: saved.docs ? upgradeDocs(saved.docs) : fromLegacy(saved as Legacy) })
     usePrefs.setState(saved.prefs ?? {})
   } else if (localStorage.getItem('cv_co_docs') === null) {
     const { id: cvId, name, data, others } = useCvStore.getState()

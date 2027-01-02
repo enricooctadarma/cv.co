@@ -15,6 +15,8 @@ export default function CvTools({ doc, onApply }: { doc: CvDoc; onApply: () => v
   const profile = [
     data.headline && `Profesi: ${data.headline}`,
     ...data.experiences.map((e) => `Pengalaman: ${e.position} di ${e.company}. ${plain(e.description)}`),
+    ...data.organizations.map((e) => `Organisasi: ${e.position} di ${e.company}. ${plain(e.description)}`),
+    ...data.activities.map((e) => `Aktivitas: ${e.position} di ${e.company}. ${plain(e.description)}`),
     ...data.educations.map((e) => `Pendidikan: ${e.major}, ${e.school}`),
     data.skills.length && `Keahlian: ${data.skills.join(', ')}`,
   ].filter(Boolean).join('\n')

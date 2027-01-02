@@ -10,10 +10,10 @@ import { skillOptions, suggestions } from '../options'
 import { asHtml } from '../pdf/richPdf'
 import { emptyData } from '../store/useCvStore'
 import { useDocs, type CvDoc } from '../store/useDocs'
-import type { CvData } from '../types/cv'
+import { jobTypes, type CvData } from '../types/cv'
 
 type FormValues = Omit<CvData, 'skills' | 'softSkills'> & { skills: string; softSkills: string }
-type ListName = 'experiences' | 'educations' | 'projects' | 'certificates' | 'languages'
+type ListName = 'educations' | 'experiences' | 'organizations' | 'activities' | 'certificates' | 'projects' | 'languages'
 
 const input = 'mt-1.5 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900'
 const label = 'block text-xs font-medium text-slate-500'
@@ -30,11 +30,14 @@ const profile = [
 ] as const
 
 const period: [string, string, string][] = [['start', 'Mulai', 'Start'], ['end', 'Selesai (kosongkan jika masih berjalan)', 'End (empty if ongoing)']]
+const involvement: [string, string, string][] = [['position', 'Posisi', 'Position'], ...period, ['description', 'Tugas', 'Duties']]
 const lists: Record<ListName, [string, string, string][]> = {
-  experiences: [['category', 'Jenis', 'Type'], ['position', 'Posisi', 'Position'], ['company', 'Perusahaan/Organisasi | Kota', 'Company | City'], ...period, ['description', 'Tugas', 'Duties']],
-  educations: [['school', 'Sekolah/Kampus | Kota', 'School | City'], ['major', 'Jurusan | IPK', 'Major | GPA'], ...period],
+  educations: [['school', 'Sekolah/Kampus', 'School'], ['location', 'Lokasi (kota)', 'Location (city)'], ['major', 'Jurusan', 'Major'], ['gpa', 'IPK / Nilai (opsional)', 'GPA (optional)'], ...period],
+  experiences: [['category', 'Jenis pekerjaan', 'Employment type'], ['position', 'Posisi', 'Position'], ['company', 'Perusahaan | Kota', 'Company | City'], ...period, ['description', 'Tugas', 'Duties']],
+  organizations: [['company', 'Nama organisasi', 'Organization name'], ...involvement],
+  activities: [['company', 'Nama kegiatan/komunitas', 'Activity or community'], ...involvement],
   projects: [['name', 'Nama proyek', 'Project name'], ['link', 'Link', 'Link'], ['description', 'Deskripsi', 'Description']],
-  certificates: [['name', 'Nama sertifikat', 'Certificate'], ['issuer', 'Penerbit', 'Issuer'], ['year', 'Periode', 'Period'], ['description', 'Deskripsi', 'Description']],
+  certificates: [['name', 'Nama sertifikasi/pelatihan', 'Certification or training'], ['issuer', 'Lembaga penyelenggara', 'Issuing organization'], ['description', 'Deskripsi', 'Description'], ['start', 'Mulai', 'Start'], ['end', 'Selesai (opsional)', 'End (optional)'], ['code', 'Kode sertifikat (opsional)', 'Credential ID (optional)']],
   languages: [['name', 'Bahasa', 'Language'], ['level', 'Tingkat', 'Level']],
 }
 
@@ -58,7 +61,7 @@ function ListEditor({ name, control, register }: { name: ListName; control: Cont
     toast(t('Isian ditambahkan', 'Entry added'))
     append({ ...Object.fromEntries(lists[name].map(([k]) => [k, ''])), id: crypto.randomUUID() } as never)
   }
-  const titleKey = { experiences: 'position', educations: 'school', projects: 'name', certificates: 'name', languages: 'name' }[name]
+  const titleKey = { educations: 'school', experiences: 'position', organizations: 'company', activities: 'company', certificates: 'name', projects: 'name', languages: 'name' }[name]
 
   return (
     <div className="space-y-3">
@@ -72,7 +75,7 @@ function ListEditor({ name, control, register }: { name: ListName; control: Cont
                 <div key={key} className={label}>
                   {t(id, en)}
                   <Controller control={control} name={path} render={({ field: f }) => (
-                    <RichEditor value={asHtml(f.value as string, name === 'experiences')} onChange={f.onChange} />
+                    <RichEditor value={asHtml(f.value as string, name !== 'certificates' && name !== 'projects')} onChange={f.onChange} />
                   )} />
                 </div>
               )
@@ -93,9 +96,8 @@ function ListEditor({ name, control, register }: { name: ListName; control: Cont
                 {key === 'category' ? (
                   <Controller control={control} name={path as never} render={({ field }) => (
                     <Select value={String(field.value ?? '')} onChange={field.onChange} className={input}>
-                    <option value="">{t('Kerja/Magang', 'Work/Internship')}</option>
-                    <option value="org">{t('Organisasi', 'Organization')}</option>
-                    <option value="volunteer">{t('Relawan', 'Volunteering')}</option>
+                    <option value="">{t('Pilih jenis', 'Select type')}</option>
+                    {Object.entries(jobTypes).map(([key, [idText, enText]]) => <option key={key} value={key}>{t(idText, enText)}</option>)}
                   </Select>
                   )} />
                 ) : (
@@ -146,16 +148,20 @@ export default function DataPage({ id }: { id: string }) {
 
   useEffect(() => {
     const v = getValues()
-    patch(id, { data: { ...v, skills: toList(v.skills), softSkills: toList(v.softSkills) } })
+    // Disalin utuh: react-hook-form mengubah array-nya langsung, sehingga tanpa salinan
+    // perubahan di isian baru dianggap sama dengan yang tersimpan dan tidak muncul di preview
+    patch(id, { data: structuredClone({ ...v, skills: toList(v.skills), softSkills: toList(v.softSkills) }) })
   }, [values, getValues, patch, id])
 
   const tabs: { title: string; list?: ListName }[] = [
     { title: t('Data diri', 'Profile') },
     { title: t('Ringkasan', 'Summary') },
-    { title: t('Pengalaman', 'Experience'), list: 'experiences' },
     { title: t('Pendidikan', 'Education'), list: 'educations' },
+    { title: t('Pengalaman', 'Experience'), list: 'experiences' },
+    { title: t('Organisasi', 'Organizations'), list: 'organizations' },
+    { title: t('Aktivitas', 'Activities'), list: 'activities' },
+    { title: t('Sertifikasi', 'Certifications'), list: 'certificates' },
     { title: t('Proyek', 'Projects'), list: 'projects' },
-    { title: t('Sertifikat', 'Certificates'), list: 'certificates' },
     { title: t('Keahlian', 'Skills') },
     { title: t('Bahasa', 'Languages'), list: 'languages' },
   ]
@@ -164,14 +170,16 @@ export default function DataPage({ id }: { id: string }) {
   const done = [
     filled(values.fullName) && filled(values.email) && filled(values.phone),
     filled(values.summary),
-    !!values.experiences?.some((e) => filled(e.position) || filled(e.company)),
     !!values.educations?.some((e) => filled(e.school)),
-    !!values.projects?.some((e) => filled(e.name)),
+    !!values.experiences?.some((e) => filled(e.position) || filled(e.company)),
+    !!values.organizations?.some((e) => filled(e.company)),
+    !!values.activities?.some((e) => filled(e.company)),
     !!values.certificates?.some((e) => filled(e.name)),
+    !!values.projects?.some((e) => filled(e.name)),
     !!toList(values.skills ?? '').length,
     !!values.languages?.some((e) => filled(e.name)),
   ]
-  const required = [0, 1, 2, 3, 6, 7]
+  const required = [0, 1, 2, 3, 8, 9]
   const percent = Math.round((required.filter((i) => done[i]).length / required.length) * 100)
   const body = useRef<HTMLDivElement>(null)
   const go = (next: number) => {
@@ -257,7 +265,7 @@ export default function DataPage({ id }: { id: string }) {
           )} />
         )}
         {list && <ListEditor key={list} name={list} control={control} register={register} />}
-        {step === 6 && skillFields.map(([name, title]) => (
+        {step === 8 && skillFields.map(([name, title]) => (
           <div key={name} className="space-y-2">
             <label className={label}>{title}<input {...register(name)} className={input} /></label>
             <Chips value={values[name] ?? ''} options={skillOptions[name]} onChange={(v) => setValue(name, v)} />

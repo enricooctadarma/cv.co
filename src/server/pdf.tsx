@@ -5,7 +5,7 @@ import path from 'node:path'
 import CvDocument from '../pdf/CvDocument'
 import { fontNames } from '../pdf/fonts'
 import LetterDocument from '../pdf/LetterDocument'
-import { emptyData } from '../store/useCvStore'
+import { emptyData, upgradeData } from '../store/useCvStore'
 import { emptyLetter } from '../store/useLetterStore'
 import { defaultStyles, papers, type Line, type Paper, type Simple, type TextStyle } from '../store/usePrefs'
 
@@ -44,16 +44,18 @@ const items = (v: unknown, keys: string[]) =>
   list(v).map((item, i) => ({ ...Object.fromEntries(keys.map((k) => [k, text(object(item)[k])])), id: String(i) }))
 
 function cvData(input: unknown) {
-  const d = object(input)
+  const d = object(upgradeData(object(input))) as Raw
   const strings = Object.fromEntries(Object.entries(emptyData).filter(([, v]) => typeof v === 'string').map(([k]) => [k, text(d[k])]))
   return {
     ...emptyData,
     ...strings,
     photo: image(d.photo),
     experiences: items(d.experiences, ['category', 'position', 'company', 'start', 'end', 'description']),
-    educations: items(d.educations, ['school', 'major', 'start', 'end']),
+    organizations: items(d.organizations, ['position', 'company', 'start', 'end', 'description']),
+    activities: items(d.activities, ['position', 'company', 'start', 'end', 'description']),
+    educations: items(d.educations, ['school', 'location', 'major', 'gpa', 'start', 'end']),
     projects: items(d.projects, ['name', 'link', 'description']),
-    certificates: items(d.certificates, ['name', 'issuer', 'year', 'description']),
+    certificates: items(d.certificates, ['name', 'issuer', 'year', 'start', 'end', 'code', 'description']),
     languages: items(d.languages, ['name', 'level']),
     skills: list(d.skills).map((v) => text(v, 200)),
     softSkills: list(d.softSkills).map((v) => text(v, 200)),

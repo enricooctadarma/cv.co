@@ -2,16 +2,16 @@ import Watermark from './Watermark'
 import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
 import { defaultStyles, papers, type Lang, type Line, type Paper, type Part, type Simple, type TextStyle } from '../store/usePrefs'
-import type { CvData } from '../types/cv'
-import { formatMonth } from './dates'
+import { jobTypes, type CvData, type Experience } from '../types/cv'
+import { certDate, formatMonth } from './dates'
 import ResumeDocument from './ResumeDocument'
 import { asHtml, richPdf } from './richPdf'
 
 export type Template = 'modern' | 'ats' | 'resume'
 
 const labels = {
-  id: { locale: 'id-ID', now: 'Sekarang', contact: 'Kontak', summary: 'Ringkasan', exp: 'Pengalaman', edu: 'Pendidikan', pro: 'Proyek', lang: 'Bahasa', cert: 'Sertifikat' },
-  en: { locale: 'en-US', now: 'Present', contact: 'Contact', summary: 'Summary', exp: 'Experience', edu: 'Education', pro: 'Projects', lang: 'Languages', cert: 'Certificates' },
+  id: { locale: 'id-ID', now: 'Sekarang', contact: 'Kontak', summary: 'Ringkasan', exp: 'Pengalaman', edu: 'Pendidikan', pro: 'Proyek', lang: 'Bahasa', cert: 'Pelatihan & Sertifikasi', org: 'Organisasi', volunteer: 'Aktivitas & Relawan', gpa: 'IPK', code: 'Kode sertifikat' },
+  en: { locale: 'en-US', now: 'Present', contact: 'Contact', summary: 'Summary', exp: 'Experience', edu: 'Education', pro: 'Projects', lang: 'Languages', cert: 'Training & Certifications', org: 'Organizations', volunteer: 'Activities & Volunteering', gpa: 'GPA', code: 'Credential ID' },
 }
 const teal = '#115e59'
 const s = StyleSheet.create({
@@ -70,11 +70,11 @@ export default function CvDocument({ data, template = 'modern', paper = 'A4', la
       <Block title={t.lang} show={data.languages.length}>
         {data.languages.map((l) => <Text key={l.id}>{[l.name, l.level].filter(Boolean).join(': ')}</Text>)}
       </Block>
-      <Block title={t.cert} show={data.certificates.length}>
-        {data.certificates.map((c) => entry(c.id, c.name, '', [c.issuer, c.year].filter(Boolean).join(', '), asHtml(c.description)))}
-      </Block>
     </>
   )
+
+  const experience = (list: Experience[]) => list.map((e) =>
+    entry(e.id, e.position, range(e.start, e.end), [e.company, jobTypes[e.category]?.[lang === 'id' ? 0 : 1]].filter(Boolean).join(' · '), asHtml(e.description, true)))
 
   const content = (
     <>
@@ -82,11 +82,14 @@ export default function CvDocument({ data, template = 'modern', paper = 'A4', la
       {!!data.headline && <Text>{data.headline}</Text>}
       {!modern && <Text style={s.muted}>{contacts.join(' | ')}</Text>}
       <Block title={t.summary} show={asHtml(data.summary)}>{richPdf(asHtml(data.summary))}</Block>
-      <Block title={t.exp} show={data.experiences.length}>
-        {data.experiences.map((e) => entry(e.id, e.position, range(e.start, e.end), e.company, asHtml(e.description, true)))}
-      </Block>
       <Block title={t.edu} show={data.educations.length}>
-        {data.educations.map((e) => entry(e.id, e.school, range(e.start, e.end), e.major))}
+        {data.educations.map((e) => entry(e.id, [e.school, e.location].filter(Boolean).join(', '), range(e.start, e.end), [e.major, e.gpa && `${t.gpa}: ${e.gpa}`].filter(Boolean).join(', ')))}
+      </Block>
+      <Block title={t.exp} show={data.experiences.length}>{experience(data.experiences)}</Block>
+      <Block title={t.org} show={data.organizations.length}>{experience(data.organizations)}</Block>
+      <Block title={t.volunteer} show={data.activities.length}>{experience(data.activities)}</Block>
+      <Block title={t.cert} show={data.certificates.length}>
+        {data.certificates.map((c) => entry(c.id, c.name, certDate(c, t.locale), [c.issuer, c.code && `${t.code}: ${c.code}`].filter(Boolean).join(' · '), asHtml(c.description)))}
       </Block>
       <Block title={t.pro} show={data.projects.length}>
         {data.projects.map((p) => entry(p.id, p.name, '', p.link, asHtml(p.description)))}

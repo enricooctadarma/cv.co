@@ -5,8 +5,33 @@ import type { CvData } from '../types/cv'
 export const emptyData: CvData = {
   photo: '', fullName: '', headline: '', email: '', phone: '', address: '', province: '',
   postalCode: '', linkedin: '', website: '', summary: '', bullet: 'dot', tools: '',
-  experiences: [], educations: [], projects: [], certificates: [], languages: [],
+  experiences: [], organizations: [], activities: [], educations: [], projects: [], certificates: [], languages: [],
   skills: [], softSkills: [],
+}
+
+// Data CV lama disesuaikan dengan bentuk baru. Aman dipanggil berkali-kali.
+export function upgradeData(input: unknown): CvData {
+  const d = { ...emptyData, ...(input as Partial<CvData> | undefined) }
+  const list = <T,>(v: T[]) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : [])
+  const experiences = list(d.experiences)
+  const moved = (category: string) => experiences.filter((e) => e.category === category).map((e) => ({ ...e, category: '' }))
+  // "Nama | Kota" dan "Jurusan | IPK" dipisah jadi dua kolom
+  const split = (text: unknown) => String(text ?? '').split('|').map((v) => v.trim())
+  return {
+    ...d,
+    experiences: experiences.filter((e) => e.category !== 'org' && e.category !== 'volunteer'),
+    organizations: [...list(d.organizations), ...moved('org')],
+    activities: [...list(d.activities), ...moved('volunteer')],
+    educations: list(d.educations).map((e) => {
+      const [school, ...place] = split(e.school)
+      const [major, ...gpa] = split(e.major)
+      return {
+        ...e,
+        ...(e.location === undefined && { school, location: place.join(', ') }),
+        ...(e.gpa === undefined && { major, gpa: gpa.join(' ').replace(/^(ipk|gpa)\s*:?\s*/i, '') }),
+      }
+    }),
+  }
 }
 
 // Dibatasi karena semua CV disimpan dalam satu dokumen Firestore (maksimal 1 MB)
