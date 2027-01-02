@@ -1,9 +1,9 @@
 import { useSettings } from '../store/useSettings'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { confirmDialog, toast } from '../components/Feedback'
+import { confirmDialog, Modal, toast } from '../components/Feedback'
 import Select from '../components/Select'
 import Suggest from '../components/Suggest'
-import { Badge, button, card, date, field, Note, primary, rupiah, Segmented } from '../components/AdminUi'
+import { Badge, button, card, date, DateRange, field, inDates, line, Note, Pager, panel, primary, rupiah, Search, Segmented, Toolbar, usePaged } from '../components/AdminUi'
 import { api } from './AdminPage'
 
 type Item = { id: string; email?: string; uid?: string; at: number; createdAt: number; paidAt: number; type?: string; amount?: number; reason?: string; price?: number; tokens?: number; status?: string; admin?: string; action?: string; target?: string; before?: unknown; after?: unknown }
@@ -15,10 +15,24 @@ function useItems(action: string) {
   return { items, load }
 }
 
-const Empty = ({ items }: { items: unknown[] | null }) =>
-  !items?.length ? <Note>{items ? 'Belum ada.' : 'Memuat...'}</Note> : null
+const Empty = ({ items, total }: { items: unknown[]; total: unknown[] | null }) =>
+  !items.length ? <Note>{!total ? 'Memuat...' : total.length ? 'Tidak ada yang cocok dengan filter.' : 'Belum ada.'}</Note> : null
 
-const types: Record<string, string> = { starter: 'Token gratis', purchase: 'Pembelian', download: 'Unduh PDF', admin: 'Koreksi admin' }
+// Server hanya mengirim 200 data terbaru untuk laporan dan log
+const Limit = ({ total }: { total: unknown[] | null }) =>
+  total?.length === 200 ? <p className="text-xs text-slate-500">Menampilkan 200 catatan terbaru.</p> : null
+
+// Kata kunci dan rentang tanggal, dipakai semua daftar
+function useFilter() {
+  const [search, setSearch] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const match = (at: number, ...text: unknown[]) => inDates(at, from, to) && text.join(' ').toLowerCase().includes(search.trim().toLowerCase())
+  const clear = () => { setSearch(''); setFrom(''); setTo('') }
+  return { search, setSearch, from, setFrom, to, setTo, match, clear, active: !!(search || from || to), sig: `${search}|${from}|${to}` }
+}
+
+export const types: Record<string, string> = { starter: 'Token gratis', purchase: 'Pembelian', download: 'Unduh PDF', admin: 'Koreksi admin' }
 
 export function Tokens() {
   const { items, load } = useItems('tokens')
@@ -28,6 +42,11 @@ export function Tokens() {
   const [busy, setBusy] = useState(false)
   const [mode, setMode] = useState<'add' | 'sub'>('add')
   const [emails, setEmails] = useState<string[]>([])
+  const [adding, setAdding] = useState(false)
+  const [type, setType] = useState('all')
+  const filter = useFilter()
+  const list = (items ?? []).filter((x) => (type === 'all' || x.type === type) && filter.match(x.at, x.email, x.reason))
+  const paged = usePaged(list, `${filter.sig}|${type}`)
   useEffect(() => {
     api<{ users: { email: string }[] }>({ action: 'users' })
       .then((d) => setEmails(d.users.map((u) => u.email).filter((v) => v !== '-').sort()))
@@ -44,6 +63,7 @@ export function Tokens() {
       toast('Saldo diubah')
       setAmount('')
       setReason('')
+      setAdding(false)
       load()
     } catch {
       toast('Gagal. Cek email, dan saldo tidak boleh minus.', 'error')
@@ -55,44 +75,59 @@ export function Tokens() {
   const label = 'block text-xs font-bold text-slate-500'
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[20rem_1fr]">
-      <form onSubmit={save} className={`${card} space-y-4`}>
-        <Segmented options={[['add', '+ Tambah'], ['sub', '− Kurangi']] as const} value={mode} onChange={setMode} />
-        <label className={label}>Email user<Suggest options={emails} required type="email" placeholder="Ketik atau pilih email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
-        <div>
-          <label className={label}>Jumlah token<input required type="number" min="1" max="10000" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
-          <div className="mt-2 flex gap-2">
-            {[10, 20, 50, 100].map((n) => <button key={n} type="button" onClick={() => setAmount(String(n))} className={`${button} flex-1`}>{n}</button>)}
-          </div>
-        </div>
-        <label className={label}>Alasan<input required pattern=".*\S.*" placeholder="Contoh: bonus, salah potong" value={reason} onChange={(e) => setReason(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
-        <button type="submit" disabled={busy} className={`${primary} w-full`}>{busy ? 'Memproses...' : mode === 'add' ? 'Tambah token' : 'Kurangi token'}</button>
-      </form>
-      <div className="min-w-0 space-y-2">
-        <Empty items={items} />
-        {items?.map((x) => (
-          <div key={x.id} className={`${card} flex items-center justify-between gap-3`}>
-            <div className="min-w-0">
-              <p className="break-all font-medium">{x.email}</p>
-              <p className="text-xs text-slate-500">{types[x.type ?? ''] ?? x.type} · {date(x.at)}{x.reason && ` · ${x.reason}`}</p>
+    <div className="space-y-3">
+      <Toolbar onReset={filter.active || type !== 'all' ? () => { filter.clear(); setType('all') } : undefined}>
+        <Search value={filter.search} onChange={filter.setSearch} placeholder="Cari email atau alasan" />
+        <Select aria-label="Jenis" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="all">Semua jenis</option>
+          {Object.entries(types).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
+        </Select>
+        <DateRange {...filter} />
+        <button type="button" onClick={() => setAdding(true)} className={`${primary} ml-auto`}>Koreksi token</button>
+      </Toolbar>
+      <Empty items={list} total={items} />
+      {!!list.length && (
+        <div className={panel}>
+          {paged.shown.map((x) => (
+            <div key={x.id} className={`${line} flex items-center justify-between gap-3`}>
+              <div className="min-w-0">
+                <p className="truncate font-medium">{x.email}</p>
+                <p className="break-words text-xs text-slate-500">{types[x.type ?? ''] ?? x.type} · {date(x.at)}{x.reason && ` · ${x.reason}`}</p>
+              </div>
+              <b className={`whitespace-nowrap ${(x.amount ?? 0) > 0 ? 'text-emerald-600' : 'text-red-600'}`}>{(x.amount ?? 0) > 0 && '+'}{x.amount}</b>
             </div>
-            <b className={`whitespace-nowrap text-base ${(x.amount ?? 0) > 0 ? 'text-emerald-600' : 'text-red-600'}`}>{(x.amount ?? 0) > 0 && '+'}{x.amount}</b>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
+      <Pager {...paged} />
+      {adding && (
+        <Modal title="Koreksi token" onClose={() => setAdding(false)}>
+          <form onSubmit={save} className="space-y-4 text-sm">
+            <Segmented options={[['add', '+ Tambah'], ['sub', '− Kurangi']] as const} value={mode} onChange={setMode} />
+            <label className={label}>Email user<Suggest options={emails} required type="email" placeholder="Ketik atau pilih email" value={email} onChange={(e) => setEmail(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
+            <div>
+              <label className={label}>Jumlah token<input required type="number" min="1" max="10000" step="1" value={amount} onChange={(e) => setAmount(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
+              <div className="mt-2 flex gap-2">
+                {[10, 20, 50, 100].map((n) => <button key={n} type="button" onClick={() => setAmount(String(n))} className={`${button} flex-1`}>{n}</button>)}
+              </div>
+            </div>
+            <label className={label}>Alasan<input required pattern=".*\S.*" placeholder="Contoh: bonus, salah potong" value={reason} onChange={(e) => setReason(e.target.value)} className={`${field} mt-1.5 w-full`} /></label>
+            <button type="submit" disabled={busy} className={`${primary} w-full`}>{busy ? 'Memproses...' : mode === 'add' ? 'Tambah token' : 'Kurangi token'}</button>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }
 
 export function Transactions() {
   const { items, load } = useItems('orders')
-  const [status, setStatus] = useState('all')
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
-  const list = items?.filter((o) =>
-    (status === 'all' || o.status === status) &&
-    (!from || o.createdAt >= new Date(`${from}T00:00`).getTime()) &&
-    (!to || o.createdAt <= new Date(`${to}T23:59:59`).getTime())) ?? null
+  const [status, setStatus] = useState<'all' | 'paid' | 'pending' | 'failed'>('all')
+  const filter = useFilter()
+  const matches = (items ?? []).filter((o) => filter.match(o.createdAt, o.email, o.id))
+  const list = matches.filter((o) => status === 'all' || o.status === status)
+  const paged = usePaged(list, `${filter.sig}|${status}`)
+  const count = (s: string) => matches.filter((o) => o.status === s).length
 
   const recheck = async (id: string) => {
     try {
@@ -107,7 +142,7 @@ export function Transactions() {
   const csv = () => {
     // Awalan = + - @ diberi tanda kutip supaya tidak dijalankan sebagai rumus
     const cell = (v: unknown) => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`
-    const rows = [['Pesanan', 'Email', 'Token', 'Nominal', 'Status', 'Dibuat', 'Dibayar'], ...(list ?? []).map((o) => [o.id, o.email, o.tokens, o.price, o.status, date(o.createdAt), date(o.paidAt)])]
+    const rows = [['Pesanan', 'Email', 'Token', 'Nominal', 'Status', 'Dibuat', 'Dibayar'], ...list.map((o) => [o.id, o.email, o.tokens, o.price, o.status, date(o.createdAt), date(o.paidAt)])]
     const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }))
     const link = document.createElement('a')
     link.href = url
@@ -119,56 +154,71 @@ export function Transactions() {
 
   return (
     <div className="space-y-3">
-      <div className={`${card} flex flex-wrap items-center gap-2`}>
-        <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="all">Semua status</option>
-          <option value="pending">pending</option>
-          <option value="paid">paid</option>
-          <option value="failed">failed</option>
-        </Select>
-        <input type="date" aria-label="Dari tanggal" value={from} onChange={(e) => setFrom(e.target.value)} className={field} />
-        <span className="text-slate-500">sampai</span>
-        <input type="date" aria-label="Sampai tanggal" value={to} onChange={(e) => setTo(e.target.value)} className={field} />
-        <button type="button" onClick={csv} disabled={!list?.length} className={`${button} ml-auto`}>Ekspor CSV</button>
-      </div>
-      <Empty items={list} />
-      {list?.map((o) => (
-        <div key={o.id} className={`${card} flex flex-wrap items-center gap-3`}>
-          <div className="mr-auto min-w-0">
-            <p className="break-all font-medium">{o.email}</p>
-            <p className="break-all text-xs text-slate-500">{o.id}</p>
-            <p className="text-xs text-slate-500">Dibuat {date(o.createdAt)} · Dibayar {date(o.paidAt)}</p>
-          </div>
-          <div className="text-right">
-            <p className="font-bold">{rupiah(o.price ?? 0)}</p>
-            <p className="text-xs text-slate-500">{o.tokens} token</p>
-          </div>
-          <Badge text={o.status ?? ''} />
-          {o.status !== 'paid' && <button type="button" onClick={() => recheck(o.id)} className={button}>Cek ulang</button>}
+      <Segmented options={[['all', `Semua (${matches.length})`], ['paid', `Lunas (${count('paid')})`], ['pending', `Pending (${count('pending')})`], ['failed', `Gagal (${count('failed')})`]] as const} value={status} onChange={setStatus} />
+      <Toolbar onReset={filter.active || status !== 'all' ? () => { filter.clear(); setStatus('all') } : undefined}>
+        <Search value={filter.search} onChange={filter.setSearch} placeholder="Cari email atau nomor pesanan" />
+        <DateRange {...filter} />
+        <button type="button" onClick={csv} disabled={!list.length} className={`${button} ml-auto`}>Ekspor CSV</button>
+      </Toolbar>
+      <Empty items={list} total={items} />
+      {!!list.length && (
+        <div className={panel}>
+          {paged.shown.map((o) => (
+            <div key={o.id} className={`${line} flex flex-wrap items-center gap-3`}>
+              <div className="mr-auto min-w-0 flex-1 basis-52">
+                <p className="truncate font-medium">{o.email}</p>
+                <p className="text-xs text-slate-500">{date(o.createdAt)} · {o.tokens} token{!!o.paidAt && ` · dibayar ${date(o.paidAt)}`}</p>
+                <p className="truncate text-xs text-slate-400" title={o.id}>{o.id}</p>
+              </div>
+              <span className="whitespace-nowrap font-bold">{rupiah(o.price ?? 0)}</span>
+              <Badge text={o.status ?? ''} />
+              {o.status !== 'paid' && <button type="button" onClick={() => recheck(o.id)} className={button}>Cek ulang</button>}
+            </div>
+          ))}
         </div>
-      ))}
+      )}
+      <Pager {...paged} />
     </div>
   )
 }
 
 export function Logs() {
   const { items } = useItems('logs')
+  const [action, setAction] = useState('all')
+  const filter = useFilter()
+  const list = (items ?? []).filter((x) => (action === 'all' || x.action === action) && filter.match(x.at, x.target, x.admin, x.reason))
+  const paged = usePaged(list, `${filter.sig}|${action}`)
+  const actions = [...new Set((items ?? []).map((x) => x.action ?? ''))].sort()
   return (
-    <div className="space-y-2">
-      <Empty items={items} />
-      {items?.map((x) => (
-        <div key={x.id} className={card}>
-          <div className="flex flex-wrap justify-between gap-2">
-            <p className="flex min-w-0 flex-wrap items-center gap-2"><Badge text={x.action ?? ''} /><span className="break-all font-medium">{x.target}</span></p>
-            <p className="text-xs text-slate-500">{date(x.at)}</p>
-          </div>
-          <p className="mt-2 text-xs text-slate-500">Oleh {x.admin}{x.reason && ` · ${x.reason}`}</p>
-          <details className="mt-1 text-xs">
-            <summary className="cursor-pointer font-medium">Lihat perubahan</summary>
-            <p className="mt-1 break-all">{String(x.before)} → {String(x.after ?? '-')}</p>
-          </details>
+    <div className="space-y-3">
+      <Toolbar onReset={filter.active || action !== 'all' ? () => { filter.clear(); setAction('all') } : undefined}>
+        <Search value={filter.search} onChange={filter.setSearch} placeholder="Cari target, admin, atau alasan" />
+        <Select aria-label="Aksi" value={action} onChange={(e) => setAction(e.target.value)}>
+          <option value="all">Semua aksi</option>
+          {actions.map((a) => <option key={a} value={a}>{a}</option>)}
+        </Select>
+        <DateRange {...filter} />
+      </Toolbar>
+      <Empty items={list} total={items} />
+      {!!list.length && (
+        <div className={panel}>
+          {paged.shown.map((x) => (
+            <div key={x.id} className={line}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="flex min-w-0 flex-wrap items-center gap-2"><Badge text={x.action ?? ''} /><span className="break-all font-medium">{x.target}</span></p>
+                <p className="text-xs text-slate-500">{date(x.at)}</p>
+              </div>
+              <p className="mt-1 break-words text-xs text-slate-500">Oleh {x.admin}{x.reason && ` · ${x.reason}`}</p>
+              <details className="mt-1 text-xs">
+                <summary className="cursor-pointer font-medium">Lihat perubahan</summary>
+                <p className="mt-1 break-all">{String(x.before)} → {String(x.after ?? '-')}</p>
+              </details>
+            </div>
+          ))}
         </div>
-      ))}
+      )}
+      <Pager {...paged} />
+      <Limit total={items} />
     </div>
   )
 }
@@ -187,11 +237,14 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
     }
   }
   return (
-    <div className={`${card} space-y-3`}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex min-w-0 flex-wrap items-center gap-2"><Badge text={report.status} /><span className="break-all font-bold">{report.category} · {report.email}</span></p>
-        <p className="text-xs text-slate-500">{date(report.createdAt)}</p>
-      </div>
+    <details className={card}>
+      <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+        <Badge text={report.status} />
+        <span className="min-w-0 break-all font-bold">{report.category} · {report.email}</span>
+        <span className="ml-auto text-xs text-slate-500">{date(report.createdAt)}</span>
+        <span className="w-full truncate text-xs text-slate-500">{report.message}</span>
+      </summary>
+      <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
       {report.orderId && <p className="break-all text-xs text-slate-500">Pesanan: {report.orderId}</p>}
       <p className="whitespace-pre-wrap break-words rounded-xl bg-slate-50 p-3">{report.message}</p>
       <label className="block text-xs font-bold text-slate-500">Balasan untuk user (muncul sebagai notifikasi)
@@ -209,17 +262,39 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
         <a href={`mailto:${report.email}?subject=${encodeURIComponent(`Laporan ${report.category} - CV.Enrico`)}`} className={button}>Balas email</a>
         <button type="button" onClick={() => save(report.status)} className={`${primary} ml-auto`}>Simpan & kirim</button>
       </div>
-    </div>
+      </div>
+    </details>
   )
 }
 
 export function Reports() {
   const { items, load } = useItems('reports')
   const reports = items as unknown as Report[] | null
+  const [status, setStatus] = useState<'all' | 'baru' | 'diproses' | 'selesai'>('all')
+  const [category, setCategory] = useState('all')
+  const filter = useFilter()
+  const matches = (reports ?? []).filter((r) => (category === 'all' || r.category === category) && filter.match(r.createdAt, r.email, r.message, r.orderId))
+  const list = matches.filter((r) => status === 'all' || r.status === status)
+  const paged = usePaged(list, `${filter.sig}|${status}|${category}`)
+  const count = (s: string) => matches.filter((r) => r.status === s).length
   return (
     <div className="space-y-3">
-      <Empty items={reports} />
-      {reports?.map((r) => <ReportCard key={r.id} report={r} onSaved={load} />)}
+      <Segmented options={[['all', `Semua (${matches.length})`], ['baru', `Baru (${count('baru')})`], ['diproses', `Diproses (${count('diproses')})`], ['selesai', `Selesai (${count('selesai')})`]] as const} value={status} onChange={setStatus} />
+      <Toolbar onReset={filter.active || status !== 'all' || category !== 'all' ? () => { filter.clear(); setStatus('all'); setCategory('all') } : undefined}>
+        <Search value={filter.search} onChange={filter.setSearch} placeholder="Cari email, isi, atau pesanan" />
+        <Select aria-label="Kategori" value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="all">Semua kategori</option>
+          <option value="pembayaran">pembayaran</option>
+          <option value="unduhan">unduhan</option>
+          <option value="akun">akun</option>
+          <option value="lainnya">lainnya</option>
+        </Select>
+        <DateRange {...filter} />
+      </Toolbar>
+      <Empty items={list} total={reports} />
+      {paged.shown.map((r) => <ReportCard key={r.id} report={r} onSaved={load} />)}
+      <Pager {...paged} />
+      <Limit total={reports} />
     </div>
   )
 }
@@ -248,7 +323,7 @@ export function SettingsForm() {
   )
 
   return (
-    <form onSubmit={save} className="space-y-4">
+    <form onSubmit={save} className="max-w-2xl space-y-4">
       <section className={`${card} space-y-3`}>
         <h2 className="font-bold">Paket token</h2>
         {form.packs.map((p, i) => (
@@ -282,6 +357,13 @@ type AppError = { id: string; type: string; message: string; uid: string; resolv
 export function System() {
   const { items, load } = useItems('errors')
   const errors = items as unknown as AppError[] | null
+  const [status, setStatus] = useState<'open' | 'done' | 'all'>('open')
+  const [type, setType] = useState('all')
+  const filter = useFilter()
+  const matches = (errors ?? []).filter((x) => (type === 'all' || x.type === type) && filter.match(x.createdAt, x.message, x.uid))
+  const list = matches.filter((x) => status === 'all' || x.resolved === (status === 'done'))
+  const paged = usePaged(list, `${filter.sig}|${status}|${type}`)
+  const done = matches.filter((x) => x.resolved).length
   const resolve = async (errorId: string) => {
     try {
       await api({ action: 'resolve', errorId })
@@ -292,18 +374,38 @@ export function System() {
     }
   }
   return (
-    <div className="space-y-2">
-      <Empty items={errors} />
-      {errors?.map((x) => (
-        <div key={x.id} className={`${card} flex flex-wrap items-center gap-3 ${x.resolved ? 'opacity-60' : ''}`}>
-          <div className="mr-auto min-w-0 flex-1 basis-52">
-            <p className="font-bold capitalize">{x.type}</p>
-            <p className="break-words text-xs">{x.message}</p>
-            <p className="break-all text-xs text-slate-500">{date(x.createdAt)}{x.uid && ` · ${x.uid}`}</p>
-          </div>
-          {x.resolved ? <Badge text="Beres" /> : <button type="button" onClick={() => resolve(x.id)} className={button}>Sudah beres</button>}
+    <div className="space-y-3">
+      <Segmented options={[['open', `Belum beres (${matches.length - done})`], ['done', `Beres (${done})`], ['all', `Semua (${matches.length})`]] as const} value={status} onChange={setStatus} />
+      <Toolbar onReset={filter.active || type !== 'all' ? () => { filter.clear(); setType('all') } : undefined}>
+        <Search value={filter.search} onChange={filter.setSearch} placeholder="Cari pesan atau UID" />
+        <Select aria-label="Jenis error" value={type} onChange={(e) => setType(e.target.value)}>
+          <option value="all">Semua jenis</option>
+          <option value="pembayaran">pembayaran</option>
+          <option value="unduhan">unduhan</option>
+          <option value="ai">ai</option>
+        </Select>
+        <DateRange {...filter} />
+      </Toolbar>
+      <Empty items={list} total={errors} />
+      {!!list.length && (
+        <div className={panel}>
+          {paged.shown.map((x) => (
+            <div key={x.id} className={`${line} flex flex-wrap items-start gap-3`}>
+              <div className="mr-auto min-w-0 flex-1 basis-52">
+                <p className="flex flex-wrap items-center gap-2"><Badge text={x.type} /><span className="text-xs text-slate-500">{date(x.createdAt)}</span></p>
+                <details className="mt-1 text-xs">
+                  <summary className="cursor-pointer truncate">{x.message}</summary>
+                  <p className="mt-1 break-words">{x.message}</p>
+                  {x.uid && <p className="mt-1 break-all text-slate-500">UID: {x.uid}</p>}
+                </details>
+              </div>
+              {x.resolved ? <Badge text="Beres" /> : <button type="button" onClick={() => resolve(x.id)} className={button}>Sudah beres</button>}
+            </div>
+          ))}
         </div>
-      ))}
+      )}
+      <Pager {...paged} />
+      <Limit total={errors} />
     </div>
   )
 }

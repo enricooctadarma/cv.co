@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Footer, LangSwitch, ThemeSwitch } from '../components/Controls'
 import DocModal from '../components/DocModal'
 import { confirmDelete, promptDialog, toast } from '../components/Feedback'
+import Select from '../components/Select'
 import { Rotating, Typing } from '../components/TextEffects'
 import { useT } from '../i18n'
 import { roleLabel } from '../roles'
@@ -71,6 +72,8 @@ export function Dashboard() {
   const { docs, add, patch, remove } = useDocs()
   const { unread } = useNotif()
   const [filter, setFilter] = useState<'all' | Doc['kind']>('all')
+  const [search, setSearch] = useState('')
+  const [sort, setSort] = useState<'new' | 'name'>('new')
   const [modal, setModal] = useState<Doc['kind'] | null>(null)
   // Selama modal dokumen baru terbuka, riwayat ditahan supaya draf baru tidak muncul duluan
   const [frozen, setFrozen] = useState<Doc[] | null>(null)
@@ -79,9 +82,11 @@ export function Dashboard() {
     setFrozen(docs)
     setModal(kind)
   }
-  const shown = list.filter((d) => filter === 'all' || d.kind === filter).sort((a, b) => b.updatedAt - a.updatedAt)
+  const shown = list
+    .filter((d) => (filter === 'all' || d.kind === filter) && d.name.toLowerCase().includes(search.trim().toLowerCase()))
+    .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : b.updatedAt - a.updatedAt))
   const full = docs.length >= maxDocs
-  const button = 'rounded-lg border border-slate-200 px-3 py-1.5 text-xs'
+  const button = 'rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100'
   const filters = [['all', t('Semua', 'All')], ['cv', 'CV'], ['letter', t('Surat lamaran', 'Cover letters')]] as const
 
   const duplicate = (doc: Doc) => {
@@ -106,18 +111,18 @@ export function Dashboard() {
   }
 
   return (
-    <div className="fade-up mx-auto max-w-5xl space-y-6 py-6">
+    <div className="fade-up mx-auto max-w-5xl space-y-5 py-4">
       {unread > 0 && (
         <Link to="/notifikasi" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm font-medium text-amber-700">
           <span>{t(`Ada ${unread} notifikasi baru.`, `You have ${unread} new ${unread > 1 ? 'notifications' : 'notification'}.`)}</span>
           <span className="whitespace-nowrap font-bold">{t('Lihat', 'View')} →</span>
         </Link>
       )}
-      <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-teal-800 to-slate-900 p-8 text-white">
+      <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-teal-800 to-slate-900 p-6 text-white">
         <div className="mr-auto">
           {role && <p className="mb-2 inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium">{roleLabel(role, t)}</p>}
-          <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing key={name} texts={[t('Halo', 'Hello'), t('Hai', 'Hi'), t('Selamat datang', 'Welcome')].map((word) => `${word}, ${name}`)} /></h1>
-          <p className="mt-2 text-teal-100">{t('Lanjutkan draf atau buat dokumen baru.', 'Continue a draft or create a new document.')}</p>
+          <h1 className="min-h-[1.3em] text-2xl font-bold"><Typing key={name} texts={[t('Halo', 'Hello'), t('Hai', 'Hi'), t('Selamat datang', 'Welcome')].map((word) => `${word}, ${name}`)} /></h1>
+          <p className="mt-1 text-sm text-teal-100">{t('Lanjutkan draf atau buat dokumen baru.', 'Continue a draft or create a new document.')}</p>
         </div>
         <div className="flex gap-2">
           <button type="button" disabled={full} onClick={() => openModal('cv')} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>
@@ -125,21 +130,35 @@ export function Dashboard() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-lg font-bold">{t('Riwayat', 'History')} <span className="text-sm font-normal text-slate-400">{list.length}/{maxDocs}</span></h2>
-        <div className="flex gap-2">
-          {filters.map(([id, text]) => (
-            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
-              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm ${filter === id ? 'bg-slate-900 text-white' : 'bg-white text-slate-500'}`}>
-              {text}
-            </button>
-          ))}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="mr-auto text-lg font-bold">{t('Dokumen saya', 'My documents')} <span className="text-sm font-normal text-slate-400">{list.length}/{maxDocs}</span></h2>
+          <div className="inline-flex gap-1 rounded-xl bg-slate-200 p-1">
+            {filters.map(([id, text]) => (
+              <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
+                className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-bold ${filter === id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>
+                {text}
+              </button>
+            ))}
+          </div>
         </div>
+        {list.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('Cari nama dokumen', 'Search documents')} aria-label={t('Cari nama dokumen', 'Search documents')}
+              className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm" />
+            <Select aria-label={t('Urutkan', 'Sort')} value={sort} onChange={(e) => setSort(e.target.value as 'new' | 'name')}>
+              <option value="new">{t('Terbaru', 'Newest')}</option>
+              <option value="name">{t('Nama A–Z', 'Name A–Z')}</option>
+            </Select>
+          </div>
+        )}
       </div>
 
       {!shown.length && (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
-          {t('Belum ada draf. Buat dokumen pertamamu dari tombol di atas.', 'No drafts yet. Create your first document above.')}
+          {list.length
+            ? t('Tidak ada dokumen yang cocok.', 'No matching documents.')
+            : t('Belum ada draf. Buat dokumen pertamamu dari tombol di atas.', 'No drafts yet. Create your first document above.')}
         </p>
       )}
 
@@ -147,14 +166,11 @@ export function Dashboard() {
         {shown.map((doc) => (
           <li key={doc.id} className="lift flex flex-col rounded-2xl border border-slate-200 bg-white p-5">
             <Link to={docPath(doc)} className="block text-left">
-              <span className="flex items-center gap-2 text-xs font-medium">
-                <span className="rounded-full bg-teal-50 px-2.5 py-1 text-teal-800">{doc.kind === 'cv' ? 'CV' : t('Surat', 'Letter')}</span>
-                <span className="rounded-full bg-amber-50 px-2.5 py-1 text-amber-700">{t('Draf', 'Draft')}</span>
-              </span>
+              <span className="inline-block rounded-full bg-teal-50 px-2.5 py-1 text-xs font-medium text-teal-800">{doc.kind === 'cv' ? 'CV' : t('Surat', 'Letter')}</span>
               <span className="mt-3 block truncate font-bold">{doc.name}</span>
               <span className="mt-1 block text-xs text-slate-500">{t('Terakhir diubah', 'Last modified')}: {modified(doc.updatedAt, t('id', 'en') as 'id' | 'en')}</span>
             </Link>
-            <div className="mt-4 flex gap-1.5 border-t border-slate-100 pt-3">
+            <div className="mt-4 flex gap-1 border-t border-slate-100 pt-2">
               <button type="button" disabled={full} onClick={() => duplicate(doc)} className={`${button} disabled:opacity-40`}>{t('Duplikat', 'Duplicate')}</button>
               <button type="button" onClick={() => rename(doc)} className={button}>{t('Ganti nama', 'Rename')}</button>
               <button type="button" onClick={() => destroy(doc)} className={`${button} ml-auto text-red-600`}>{t('Hapus', 'Delete')}</button>
