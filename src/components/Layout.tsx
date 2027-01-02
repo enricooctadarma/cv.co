@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { doc, onSnapshot } from 'firebase/firestore'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
-import { auth } from '../firebase'
+import { auth, db } from '../firebase'
 import { useT } from '../i18n'
 import { logout, useSync } from '../sync'
 import { Footer, LangSwitch, ThemeSwitch } from './Controls'
@@ -15,6 +16,13 @@ export default function Layout() {
   const user = auth.currentUser
   const editing = /^\/(cv|surat)\//.test(pathname)
   const menu = useRef<HTMLDetailsElement>(null)
+  const [balance, setBalance] = useState<number | null>(null)
+
+  useEffect(() => onSnapshot(
+    doc(db, 'wallets', auth.currentUser!.uid),
+    (snap) => setBalance(snap.data()?.balance ?? 0),
+    () => setBalance(null),
+  ), [])
 
   useEffect(() => {
     const close = (e: Event) => {
@@ -39,6 +47,7 @@ export default function Layout() {
           <Link to="/dashboard" className="text-lg font-bold text-slate-900">CV.Enrico</Link>
           <div className="flex items-center justify-end gap-3">
             {editing && <span role="status" className={`text-xs ${tones[status]}`}>{saved}</span>}
+            {balance !== null && <Link to="/token" className="whitespace-nowrap rounded-full border border-teal-600 px-3 py-1 text-xs font-bold">{balance} token</Link>}
             <LangSwitch />
             <ThemeSwitch />
             <details ref={menu} key={pathname} className="relative">

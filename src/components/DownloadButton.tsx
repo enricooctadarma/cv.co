@@ -1,6 +1,8 @@
 import { pdf } from '@react-pdf/renderer'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router'
+import { auth } from '../firebase'
 import { useT } from '../i18n'
 import PdfPreview from './PdfPreview'
 import { toast } from './Feedback'
@@ -9,13 +11,26 @@ type Props = { doc: Parameters<typeof pdf>[0]; fileName: string; missing?: strin
 
 export default function DownloadButton({ doc, fileName, missing }: Props) {
   const t = useT()
+  const navigate = useNavigate()
   const [busy, setBusy] = useState(false)
   const [preview, setPreview] = useState(false)
 
   const download = async () => {
     setBusy(true)
     try {
-      const url = URL.createObjectURL(await pdf(doc).toBlob())
+      const blob = await pdf(doc).toBlob()
+      const res = await fetch('/api/wallet', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ doc: window.location.pathname }),
+      })
+      if (res.status === 402) {
+        toast(t('Token tidak cukup. Top up dulu.', 'Not enough tokens. Top up first.'), 'error')
+        navigate('/token')
+        return
+      }
+      if (!res.ok) throw new Error(String(res.status))
+      const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
       link.download = fileName.replace(/[\\/:*?"<>|]/g, '-')
@@ -38,7 +53,7 @@ export default function DownloadButton({ doc, fileName, missing }: Props) {
         </button>
         <button type="button" onClick={download} disabled={!!missing || busy}
           className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
-          {busy ? t('Menyiapkan...', 'Preparing...') : t('Unduh PDF', 'Download PDF')}
+          {busy ? t('Menyiapkan...', 'Preparing...') : t('Unduh PDF (10 token)', 'Download PDF (10 tokens)')}
         </button>
       </div>
       {missing && <p className="text-xs text-amber-600">{missing}</p>}
