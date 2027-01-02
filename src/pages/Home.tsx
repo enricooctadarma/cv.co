@@ -91,7 +91,14 @@ export function Dashboard() {
   const { docs, add, patch, remove } = useDocs()
   const [filter, setFilter] = useState<'all' | Doc['kind']>('all')
   const [modal, setModal] = useState<Doc['kind'] | null>(null)
-  const shown = docs.filter((d) => filter === 'all' || d.kind === filter).sort((a, b) => b.updatedAt - a.updatedAt)
+  // Selama modal dokumen baru terbuka, riwayat ditahan supaya draf baru tidak muncul duluan
+  const [frozen, setFrozen] = useState<Doc[] | null>(null)
+  const list = frozen ?? docs
+  const openModal = (kind: Doc['kind']) => {
+    setFrozen(docs)
+    setModal(kind)
+  }
+  const shown = list.filter((d) => filter === 'all' || d.kind === filter).sort((a, b) => b.updatedAt - a.updatedAt)
   const full = docs.length >= maxDocs
   const button = 'rounded-lg border border-slate-200 px-3 py-1.5 text-xs'
   const filters = [['all', t('Semua', 'All')], ['cv', 'CV'], ['letter', t('Surat lamaran', 'Cover letters')]] as const
@@ -121,13 +128,13 @@ export function Dashboard() {
           {role && <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-medium">{roleLabel(role, t)}</p>}
         </div>
         <div className="flex gap-2">
-          <button type="button" disabled={full} onClick={() => setModal('cv')} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>
-          <button type="button" disabled={full} onClick={() => setModal('letter')} className="whitespace-nowrap rounded-full border border-white/60 px-5 py-2.5 text-sm font-bold disabled:opacity-40">+ {t('Surat lamaran', 'Cover letter')}</button>
+          <button type="button" disabled={full} onClick={() => openModal('cv')} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>
+          <button type="button" disabled={full} onClick={() => openModal('letter')} className="whitespace-nowrap rounded-full border border-white/60 px-5 py-2.5 text-sm font-bold disabled:opacity-40">+ {t('Surat lamaran', 'Cover letter')}</button>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto text-lg font-bold">{t('Riwayat', 'History')} <span className="text-sm font-normal text-slate-400">{docs.length}/{maxDocs}</span></h2>
+        <h2 className="mr-auto text-lg font-bold">{t('Riwayat', 'History')} <span className="text-sm font-normal text-slate-400">{list.length}/{maxDocs}</span></h2>
         <div className="flex gap-2">
           {filters.map(([id, text]) => (
             <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
@@ -164,7 +171,7 @@ export function Dashboard() {
         ))}
       </ul>
 
-      {modal && <DocModal kind={modal} onClose={() => setModal(null)} />}
+      {modal && <DocModal kind={modal} onClose={() => { setModal(null); setFrozen(null) }} />}
     </div>
   )
 }

@@ -38,6 +38,9 @@ export default function TopUpPage() {
   const [open, setOpen] = useState<{ id: string; qrUrl?: string; until?: number } | null>(null)
   const [note, setNote] = useState('')
   const [checking, setChecking] = useState(false)
+  const [creating, setCreating] = useState(false)
+  // Selama modal pesanan baru terbuka, riwayat ditahan seperti sebelum tombol bayar ditekan
+  const [frozen, setFrozen] = useState<string[] | null>(null)
   const [now, setNow] = useState(Date.now())
 
   useEffect(() => onSnapshot(
@@ -98,6 +101,12 @@ export default function TopUpPage() {
     }
   }
 
+  const close = () => {
+    setOpen(null)
+    setFrozen(null)
+  }
+  const history = frozen ? orders.filter((o) => frozen.includes(o.id)) : orders
+
   const show = (id: string, extra?: { qrUrl: string; until: number }) => {
     setNote('')
     setOpen({ id, ...extra })
@@ -112,6 +121,9 @@ export default function TopUpPage() {
 
   const pay = async () => {
     setBusy(true)
+    setCreating(true)
+    setFrozen(orders.map((o) => o.id))
+    let created = false
     try {
       const res = await fetch('/api/pay', {
         method: 'POST',
@@ -122,10 +134,13 @@ export default function TopUpPage() {
       if (res.status === 429) return toast(t('Terlalu banyak QR. Coba lagi 15 menit lagi.', 'Too many QR codes. Try again in 15 minutes.'), 'info')
       if (!res.ok) throw new Error(data.code ?? data.error)
       show(data.orderId, { qrUrl: data.qrUrl, until: Date.now() + LIFETIME })
+      created = true
     } catch (e) {
       toast(`${t('Gagal membuat QR', 'Failed to create the QR')} (${(e as Error).message})`, 'error')
     } finally {
       setBusy(false)
+      setCreating(false)
+      if (!created) setFrozen(null)
     }
   }
 
@@ -178,10 +193,10 @@ export default function TopUpPage() {
         {busy ? t('Memproses...', 'Processing...') : t('Bayar dengan QRIS', 'Pay with QRIS')}
       </button>
 
-      {orders.length > 0 && (
+      {history.length > 0 && (
         <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
           <h2 className="mb-2 font-bold">{t('Riwayat', 'History')}</h2>
-          {orders.slice(0, 10).map((o) => (
+          {history.slice(0, 10).map((o) => (
             // Layar sempit: status dan tombol disusun ke bawah selebar kartu
             <div key={o.id} className="flex flex-col gap-2 border-t border-slate-100 py-3 sm:flex-row sm:items-center">
               <div className="sm:mr-auto">
@@ -189,9 +204,9 @@ export default function TopUpPage() {
                 <p className="text-xs text-slate-500">{o.createdAt ? new Date(o.createdAt.toMillis()).toLocaleString(t('id-ID', 'en-US'), { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</p>
                 {o.status === 'pending' && <button type="button" onClick={() => show(o.id)} className="mt-1 text-xs font-bold text-teal-700 underline">{t('Lihat QR', 'Show QR')}</button>}
               </div>
-              <span className={`rounded-full px-2.5 py-1 text-center text-xs font-medium ${{ pending: 'bg-amber-50 text-amber-700', paid: 'bg-teal-50 text-teal-800', failed: 'bg-red-50 text-red-600' }[o.status]}`}>{statusText[o.status]}</span>
-              {o.status === 'pending' && <button type="button" onClick={() => { show(o.id); checkStatus(o.id) }} className="rounded-lg border border-slate-200 px-3 py-2 text-xs sm:py-1.5">{t('Periksa status', 'Check status')}</button>}
-              <button type="button" onClick={() => setBill(o.id)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs sm:py-1.5">{t('Struk', 'Receipt')}</button>
+              <span className={`self-start rounded-full py-1 text-xs font-medium max-sm:bg-transparent! sm:self-auto sm:px-2.5 ${{ pending: 'bg-amber-50 text-amber-700', paid: 'bg-teal-50 text-teal-800', failed: 'bg-red-50 text-red-600' }[o.status]}`}>{statusText[o.status]}</span>
+              {o.status === 'pending' && <button type="button" onClick={() => { show(o.id); checkStatus(o.id) }} className="rounded-lg border-slate-200 py-1.5 text-left text-xs font-medium sm:border sm:px-3 sm:text-center">{t('Periksa status', 'Check status')}</button>}
+              <button type="button" onClick={() => setBill(o.id)} className="rounded-lg border-slate-200 py-1.5 text-left text-xs font-medium sm:border sm:px-3 sm:text-center">{t('Struk', 'Receipt')}</button>
             </div>
           ))}
         </section>
@@ -213,8 +228,14 @@ export default function TopUpPage() {
         </Modal>
       )}
 
+      {creating && (
+        <Modal title={t('Bayar dengan QRIS', 'Pay with QRIS')} onClose={() => {}}>
+          <p role="status" className="py-10 text-center text-sm text-slate-500">{t('Membuat QR...', 'Creating your QR...')}</p>
+        </Modal>
+      )}
+
       {open && (
-        <Modal title={status === 'pending' ? t('Bayar dengan QRIS', 'Pay with QRIS') : t('Status pembayaran', 'Payment status')} onClose={() => setOpen(null)}>
+        <Modal title={status === 'pending' ? t('Bayar dengan QRIS', 'Pay with QRIS') : t('Status pembayaran', 'Payment status')} onClose={close}>
           <div className="space-y-3 text-center text-sm">
             {status === 'pending' ? (
               <>
@@ -238,7 +259,7 @@ export default function TopUpPage() {
             )}
             <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
               {status === 'pending' && <button type="button" onClick={() => checkStatus(open.id)} disabled={checking} className="rounded-lg bg-teal-700 px-4 py-2 text-white disabled:opacity-40">{checking ? t('Memeriksa...', 'Checking...') : t('Periksa status', 'Check status')}</button>}
-              <button type="button" onClick={() => setOpen(null)} className="rounded-lg border border-slate-300 px-4 py-2">{t('Tutup', 'Close')}</button>
+              <button type="button" onClick={close} className="rounded-lg border border-slate-300 px-4 py-2">{t('Tutup', 'Close')}</button>
             </div>
           </div>
         </Modal>
