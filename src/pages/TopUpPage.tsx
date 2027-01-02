@@ -1,6 +1,6 @@
-import { doc, onSnapshot } from 'firebase/firestore'
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
-import { toast } from '../components/Feedback'
+import { Modal, toast } from '../components/Feedback'
 import { auth, db } from '../firebase'
 import { useT } from '../i18n'
 
@@ -10,6 +10,7 @@ const packs = [
   { name: 'Puas', tokens: 100, price: 35000 },
 ]
 
+type Order = { id: string; tokens: number; price: number; status: 'pending' | 'paid' | 'failed'; createdAt?: { toMillis: () => number } }
 type Wallet = { balance: number; starterClaimed: boolean }
 
 export default function TopUpPage() {
@@ -24,6 +25,52 @@ export default function TopUpPage() {
     (snap) => setWallet({ balance: 0, starterClaimed: false, ...snap.data() }),
     () => setFailed(true),
   ), [])
+
+  const [orders, setOrders] = useState<Order[]>([])
+  const [qr, setQr] = useState<{ orderId: string; qrUrl: string; until: number } | null>(null)
+  const [now, setNow] = useState(Date.now())
+
+  useEffect(() => onSnapshot(
+    query(collection(db, 'orders'), where('uid', '==', auth.currentUser!.uid)),
+    (snap) => setOrders(snap.docs.map((d) => ({ ...(d.data() as Order), id: d.id })).sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0))),
+    () => setOrders([]),
+  ), [])
+
+  // Tutup QR begitu status pesanan berubah
+  const current = orders.find((o) => o.id === qr?.orderId)
+  useEffect(() => {
+    if (!current || current.status === 'pending') return
+    setQr(null)
+    if (current.status === 'paid') toast(t(`${current.tokens} token masuk ke saldomu`, `${current.tokens} tokens added`))
+    else toast(t('Pembayaran gagal atau kedaluwarsa', 'Payment failed or expired'), 'error')
+  }, [current?.status])
+
+  useEffect(() => {
+    if (!qr) return
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [qr])
+  const left = qr ? Math.max(0, Math.round((qr.until - now) / 1000)) : 0
+
+  const pay = async () => {
+    setBusy(true)
+    try {
+      const res = await fetch('/api/pay', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pack: picked }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.code ?? data.error)
+      setNow(Date.now())
+      setQr({ ...data, until: Date.now() + 15 * 60 * 1000 })
+      toast(t('QR dibuat', 'QR created'))
+    } catch (e) {
+      toast(`${t('Gagal membuat QR', 'Failed to create the QR')} (${(e as Error).message})`, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const claim = async () => {
     setBusy(true)
@@ -73,9 +120,33 @@ export default function TopUpPage() {
         ))}
       </fieldset>
 
-      <button type="button" disabled className="w-full rounded-xl bg-teal-700 py-3 font-medium text-white disabled:opacity-40">
-        {t('Bayar dengan QRIS (segera aktif)', 'Pay with QRIS (coming soon)')}
+      <button type="button" onClick={pay} disabled={busy} className="w-full rounded-xl bg-teal-700 py-3 font-medium text-white disabled:opacity-40">
+        {busy ? t('Memproses...', 'Processing...') : t('Bayar dengan QRIS', 'Pay with QRIS')}
       </button>
+
+      {orders.length > 0 && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
+          <h2 className="mb-2 font-bold">{t('Riwayat', 'History')}</h2>
+          {orders.slice(0, 10).map((o) => (
+            <p key={o.id} className="flex justify-between gap-2 border-t border-slate-100 py-2">
+              <span>{o.createdAt ? new Date(o.createdAt.toMillis()).toLocaleDateString(t('id-ID', 'en-US')) : ''}</span>
+              <span>{o.tokens} token, Rp{o.price.toLocaleString('id-ID')}</span>
+              <span className="font-medium">{{ pending: t('Menunggu', 'Pending'), paid: t('Berhasil', 'Paid'), failed: t('Gagal', 'Failed') }[o.status]}</span>
+            </p>
+          ))}
+        </section>
+      )}
+
+      {qr && (
+        <Modal title={t('Scan QRIS', 'Scan QRIS')} onClose={() => setQr(null)}>
+          <div className="space-y-3 text-center text-sm">
+            <img src={qr.qrUrl} alt="QRIS" className="mx-auto w-64 max-w-full rounded-lg bg-white p-2" />
+            <p>{left ? `${t('Berlaku', 'Expires in')} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : t('QR kedaluwarsa, buat yang baru.', 'QR expired, create a new one.')}</p>
+            <a href={qr.qrUrl} target="_blank" rel="noreferrer" className="block underline">{t('Buka gambar QR', 'Open QR image')}</a>
+            <button type="button" onClick={() => setQr(null)} className="rounded-lg border border-slate-300 px-4 py-2">{t('Tutup', 'Close')}</button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

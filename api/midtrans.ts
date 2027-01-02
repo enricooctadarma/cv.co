@@ -1,0 +1,38 @@
+import { createHash } from 'node:crypto'
+import { cert, getApps, initializeApp } from 'firebase-admin/app'
+import { FieldValue, getFirestore } from 'firebase-admin/firestore'
+
+type Notice = Partial<Record<'order_id' | 'status_code' | 'gross_amount' | 'signature_key' | 'transaction_status', string>>
+
+// Dipanggil Midtrans saat status pembayaran berubah
+export async function POST(request: Request) {
+  try {
+    const serviceAccount = process.env.FIREBASE_SERVICE_ACCOUNT
+    const serverKey = process.env.MIDTRANS_SERVER_KEY
+    if (!serviceAccount || !serverKey) return new Response('no-key', { status: 500 })
+
+    const n = (await request.json().catch(() => ({}))) as Notice
+    const signature = createHash('sha512').update(`${n.order_id}${n.status_code}${n.gross_amount}${serverKey}`).digest('hex')
+    if (!n.order_id || n.signature_key !== signature) return new Response('invalid', { status: 403 })
+
+    if (!getApps().length) initializeApp({ credential: cert(JSON.parse(serviceAccount)) })
+    const db = getFirestore()
+    const order = db.doc(`orders/${n.order_id}`)
+    const paid = n.transaction_status === 'settlement' || n.transaction_status === 'capture'
+    const failed = ['expire', 'cancel', 'deny'].includes(n.transaction_status ?? '')
+
+    await db.runTransaction(async (tx) => {
+      const data = (await tx.get(order)).data()
+      // Notifikasi bisa dikirim lebih dari sekali: token hanya ditambah satu kali
+      if (!data || data.status === 'paid') return
+      if (paid && Number(n.gross_amount) === data.price) {
+        tx.update(order, { status: 'paid', paidAt: FieldValue.serverTimestamp() })
+        tx.set(db.doc(`wallets/${data.uid}`), { balance: FieldValue.increment(data.tokens) }, { merge: true })
+      } else if (failed) tx.update(order, { status: 'failed' })
+    })
+    return new Response('ok')
+  } catch (e) {
+    console.error(e)
+    return new Response('error', { status: 500 })
+  }
+}
