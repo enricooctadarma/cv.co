@@ -60,6 +60,7 @@ export default function Layout() {
                 <p className="mb-2 truncate border-b border-slate-100 px-3 pb-2 text-xs text-slate-500">{user?.email}</p>
                 <Link to="/dashboard" className={`${item} hover:bg-slate-100`}>{t('Beranda', 'Dashboard')}</Link>
                 <Link to="/token" className={`${item} hover:bg-slate-100`}>{t('Token', 'Tokens')}</Link>
+                <Link to="/lapor" className={`${item} hover:bg-slate-100`}>{t('Laporkan masalah', 'Report a problem')}</Link>
                 <Link to="/akun" className={`${item} hover:bg-slate-100`}>{t('Pengaturan akun', 'Account settings')}</Link>
                 <button type="button" onClick={() => logout().then(() => { if (!auth.currentUser) toast(t('Berhasil keluar', 'Signed out')) }).catch(() => toast(t('Gagal keluar', 'Sign out failed'), 'error'))} className={`${item} text-red-600 hover:bg-red-50`}>{t('Keluar', 'Sign out')}</button>
               </div>

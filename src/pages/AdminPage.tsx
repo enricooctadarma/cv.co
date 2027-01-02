@@ -3,10 +3,10 @@ import { Link } from 'react-router'
 import { ThemeSwitch } from '../components/Controls'
 import { confirmDelete, confirmDialog, Modal, toast } from '../components/Feedback'
 import { auth } from '../firebase'
-import { Logs, Tokens, Transactions } from './AdminMore'
+import { Logs, Reports, Tokens, Transactions } from './AdminMore'
 
 type Order = { id: string; email?: string; price: number; tokens: number; status: string; createdAt: number }
-type Summary = { totalUsers: number; newUsers: number; revenue: number; downloads: number; tokensUsed: number; aiToday: number; joined: number[]; paid: { at: number; price: number }[]; recent: Order[]; problems: Order[] }
+type Summary = { totalUsers: number; newUsers: number; revenue: number; downloads: number; tokensUsed: number; aiToday: number; openReports: number; joined: number[]; paid: { at: number; price: number }[]; recent: Order[]; problems: Order[] }
 type User = { uid: string; email: string; name: string; role: string; balance: number; disabled: boolean; created: number; lastLogin: number }
 type Detail = { tokens: { id: string; type: string; amount: number; at: number }[]; orders: Order[] }
 
@@ -87,7 +87,7 @@ function Overview() {
       {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : !data ? <p className="text-sm text-slate-500">Memuat...</p> : (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {[['Total user', data.totalUsers], ['User baru', data.newUsers], ['Omzet', rupiah(data.revenue)], ['Unduhan PDF', data.downloads], ['Token terpakai', data.tokensUsed], ['AI hari ini', data.aiToday]].map(([k, v]) => (
+            {[['Total user', data.totalUsers], ['User baru', data.newUsers], ['Omzet', rupiah(data.revenue)], ['Unduhan PDF', data.downloads], ['Token terpakai', data.tokensUsed], ['AI hari ini', data.aiToday], ['Laporan belum selesai', data.openReports]].map(([k, v]) => (
               <div key={k} className={card}><p className="text-xs text-slate-500">{k}</p><p className="text-2xl font-bold">{v}</p></div>
             ))}
           </div>
@@ -170,7 +170,7 @@ function Users() {
   )
 }
 
-const tabs = ['Ringkasan', 'Pengguna', 'Token', 'Transaksi', 'Log admin'] as const
+const tabs = ['Ringkasan', 'Pengguna', 'Token', 'Transaksi', 'Laporan', 'Log admin'] as const
 
 export default function AdminPage() {
   const [tab, setTab] = useState<(typeof tabs)[number]>('Ringkasan')
@@ -190,7 +190,7 @@ export default function AdminPage() {
         <Link to="/dashboard" className="block px-3 py-2 text-sm">← Web utama</Link>
         <div className="hidden pt-3 md:block"><ThemeSwitch /></div>
       </nav>
-      <main className="min-w-0 flex-1 p-4">{tab === 'Ringkasan' ? <Overview /> : tab === 'Pengguna' ? <Users /> : tab === 'Token' ? <Tokens /> : tab === 'Transaksi' ? <Transactions /> : <Logs />}</main>
+      <main className="min-w-0 flex-1 p-4">{tab === 'Ringkasan' ? <Overview /> : tab === 'Pengguna' ? <Users /> : tab === 'Token' ? <Tokens /> : tab === 'Transaksi' ? <Transactions /> : tab === 'Laporan' ? <Reports /> : <Logs />}</main>
     </div>
   )
 }

@@ -12,6 +12,7 @@ const EditorPage = lazy(() => import('./pages/EditorPage'))
 const LetterPage = lazy(() => import('./pages/LetterPage'))
 const TopUpPage = lazy(() => import('./pages/TopUpPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
+const ReportPage = lazy(() => import('./pages/ReportPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 
 const load = (page: ReactNode) => (
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="cv/:id" element={load(<EditorPage />)} />
           <Route path="surat/:id" element={load(<LetterPage />)} />
           <Route path="token" element={load(<TopUpPage />)} />
+          <Route path="lapor" element={load(<ReportPage />)} />
           <Route path="akun" element={load(<AccountPage />)} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>

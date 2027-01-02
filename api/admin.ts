@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     const admins = (process.env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((e) => e.trim())
     if (!admin?.email || !admin.email_verified || !admins.includes(admin.email.toLowerCase())) return reply(403, { error: 'forbidden' })
 
-    const body = (await request.json()) as { action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string }
+    const body = (await request.json()) as { action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string; reportId?: string; status?: string; note?: string }
     const { action, uid, from = 0, to = Date.now() } = body
 
     const allUsers = async () => {
@@ -58,6 +58,7 @@ export async function POST(request: Request) {
         aiToday: ai.docs.reduce((sum, d) => sum + (d.data().day === today ? d.data().count : 0), 0),
         joined,
         paid: paid.map((o) => ({ at: o.paidAt, price: o.price })),
+        openReports: (await db.collection('reports').where('status', '!=', 'selesai').count().get()).data().count,
         recent: withEmail(orders),
         problems: withEmail(orders.filter((o) => o.status !== 'paid')),
       })
@@ -91,6 +92,22 @@ export async function POST(request: Request) {
       ])
       list.sort((a, b) => (b.at || b.createdAt) - (a.at || a.createdAt))
       return reply(200, { items: list.map((x) => ({ ...x, email: emails.get(x.uid) ?? '(akun dihapus)' })) })
+    }
+
+    if (action === 'reports') {
+      const snap = await db.collection('reports').orderBy('createdAt', 'desc').limit(200).get()
+      return reply(200, { items: snap.docs.map(row) })
+    }
+
+    if (action === 'report') {
+      const status = String(body.status)
+      if (!['baru', 'diproses', 'selesai'].includes(status) || !/^[\w-]+$/.test(body.reportId ?? '')) return reply(400, { error: 'input' })
+      const ref = db.doc(`reports/${body.reportId}`)
+      const before = (await ref.get()).data()
+      if (!before) return reply(404, { error: 'report' })
+      await ref.update({ status, note: String(body.note ?? '').slice(0, 1000) })
+      await addLog('report', body.reportId!, before.status, status)
+      return reply(200, { ok: true })
     }
 
     if (action === 'logs') {
@@ -166,7 +183,9 @@ export async function POST(request: Request) {
       await db.doc(`aiUsage/${uid}`).delete()
       // Riwayat token ikut dihapus; pesanan disimpan sebagai bukti pembayaran
       const history = await db.collection('tokenLog').where('uid', '==', uid).get()
+      const reports = await db.collection('reports').where('uid', '==', uid).get()
       const writer = db.bulkWriter()
+      reports.docs.forEach((d) => writer.delete(d.ref))
       history.docs.forEach((d) => writer.delete(d.ref))
       await writer.close()
       await auth.deleteUser(uid)

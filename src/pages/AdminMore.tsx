@@ -142,3 +142,45 @@ export function Logs() {
     </div>
   )
 }
+type Report = { id: string; email: string; category: string; message: string; orderId: string; status: string; note: string; createdAt: number }
+
+function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }) {
+  const [note, setNote] = useState(report.note)
+  const save = async (status: string) => {
+    try {
+      await api({ action: 'report', reportId: report.id, status, note })
+      toast('Laporan diperbarui')
+      onSaved()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+  return (
+    <div className={`${card} space-y-2`}>
+      <p className="break-all font-medium">{report.category} · {report.email}</p>
+      <p className="break-all text-xs text-slate-500">{date(report.createdAt)}{report.orderId && ` · ${report.orderId}`}</p>
+      <p className="whitespace-pre-wrap break-words">{report.message}</p>
+      <textarea aria-label="Catatan admin" placeholder="Catatan" rows={2} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} w-full`} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Select aria-label="Status" value={report.status} onChange={(e) => save(e.target.value)}>
+          <option value="baru">baru</option>
+          <option value="diproses">diproses</option>
+          <option value="selesai">selesai</option>
+        </Select>
+        <button type="button" onClick={() => save(report.status)} className={field}>Simpan catatan</button>
+        <a href={`mailto:${report.email}?subject=${encodeURIComponent(`Laporan ${report.category} - CV.Enrico`)}`} className={field}>Balas email</a>
+      </div>
+    </div>
+  )
+}
+
+export function Reports() {
+  const { items, load } = useItems('reports')
+  const reports = items as unknown as Report[] | null
+  return (
+    <div className="space-y-3">
+      <Empty items={reports} />
+      {reports?.map((r) => <ReportCard key={r.id} report={r} onSaved={load} />)}
+    </div>
+  )
+}
