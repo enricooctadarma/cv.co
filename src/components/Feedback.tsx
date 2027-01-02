@@ -10,7 +10,7 @@ const useFeedback = create<{ toasts: Toast[]; dialog: Dialog | null }>()(() => (
 
 export function toast(text: string, type: Toast['type'] = 'success') {
   const id = crypto.randomUUID()
-  useFeedback.setState((s) => ({ toasts: [...s.toasts.slice(-2), { id, text, type }] }))
+  useFeedback.setState({ toasts: [{ id, text, type }] })
   window.setTimeout(() => useFeedback.setState((s) => ({ toasts: s.toasts.filter((x) => x.id !== id) })), 2000)
 }
 

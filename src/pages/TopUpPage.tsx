@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Modal, toast } from '../components/Feedback'
 import { auth, db } from '../firebase'
 import { useT } from '../i18n'
+import { downloadReceipt } from '../pdf/receiptPdf'
 
 const packs = [
   { name: 'Hemat', tokens: 20, price: 10000 },
@@ -53,6 +54,18 @@ export default function TopUpPage() {
   const [bill, setBill] = useState<string | null>(null)
   const receipt = orders.find((o) => o.id === bill)
   const statusText = { pending: t('Menunggu', 'Pending'), paid: t('Berhasil', 'Paid'), failed: t('Gagal', 'Failed') }
+
+  const receiptRows: string[][] = !receipt ? [] : [
+    [t('Nomor pesanan', 'Order ID'), receipt.id],
+    [t('Tanggal', 'Date'), receipt.createdAt ? new Date(receipt.createdAt.toMillis()).toLocaleString(t('id-ID', 'en-US')) : '-'],
+    [t('Paket', 'Pack'), `${receipt.tokens} token`],
+    [t('Metode', 'Method'), 'QRIS'],
+    ['Total', `Rp${receipt.price.toLocaleString('id-ID')}`],
+    ['Status', statusText[receipt.status]],
+  ]
+  const saveReceipt = () => downloadReceipt(t('Bukti pembayaran', 'Payment receipt'), receipt!.id, receiptRows)
+    .then(() => toast(t('Bukti diunduh', 'Receipt downloaded')))
+    .catch(() => toast(t('Gagal membuat PDF', 'Failed to create the PDF'), 'error'))
 
   const checkStatus = async (orderId: string, quiet = false) => {
     try {
@@ -153,13 +166,14 @@ export default function TopUpPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
           <h2 className="mb-2 font-bold">{t('Riwayat', 'History')}</h2>
           {orders.slice(0, 10).map((o) => (
-            <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-2">
-              <span>{o.tokens} token, Rp{o.price.toLocaleString('id-ID')}</span>
-              <span className="font-medium">{statusText[o.status]}</span>
-              <span className="flex gap-2">
-                {o.status === 'pending' && <button type="button" onClick={() => checkStatus(o.id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">{t('Periksa status', 'Check status')}</button>}
-                <button type="button" onClick={() => setBill(o.id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">{t('Struk', 'Receipt')}</button>
-              </span>
+            <div key={o.id} className="flex flex-wrap items-center gap-2 border-t border-slate-100 py-3">
+              <div className="mr-auto">
+                <p className="font-medium">{o.tokens} token, Rp{o.price.toLocaleString('id-ID')}</p>
+                <p className="text-xs text-slate-500">{o.createdAt ? new Date(o.createdAt.toMillis()).toLocaleString(t('id-ID', 'en-US'), { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</p>
+              </div>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${{ pending: 'bg-amber-50 text-amber-700', paid: 'bg-teal-50 text-teal-800', failed: 'bg-red-50 text-red-600' }[o.status]}`}>{statusText[o.status]}</span>
+              {o.status === 'pending' && <button type="button" onClick={() => checkStatus(o.id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">{t('Periksa status', 'Check status')}</button>}
+              <button type="button" onClick={() => setBill(o.id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">{t('Struk', 'Receipt')}</button>
             </div>
           ))}
         </section>
@@ -168,18 +182,14 @@ export default function TopUpPage() {
       {receipt && (
         <Modal title={t('Struk pembayaran', 'Payment receipt')} onClose={() => setBill(null)}>
           <dl className="space-y-2 text-sm">
-            {[
-              [t('Nomor pesanan', 'Order ID'), receipt.id],
-              [t('Tanggal', 'Date'), receipt.createdAt ? new Date(receipt.createdAt.toMillis()).toLocaleString(t('id-ID', 'en-US')) : '-'],
-              [t('Paket', 'Pack'), `${receipt.tokens} token`],
-              [t('Metode', 'Method'), 'QRIS'],
-              ['Total', `Rp${receipt.price.toLocaleString('id-ID')}`],
-              ['Status', statusText[receipt.status]],
-            ].map(([k, v]) => (
+            {receiptRows.map(([k, v]) => (
               <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="break-all text-right font-medium">{v}</dd></div>
             ))}
           </dl>
-          <button type="button" onClick={() => setBill(null)} className="mt-4 w-full rounded-lg border border-slate-300 py-2 text-sm">{t('Tutup', 'Close')}</button>
+          {receipt.status === 'paid' && (
+            <button type="button" onClick={saveReceipt} className="mt-4 w-full rounded-lg bg-teal-700 py-2 text-sm font-medium text-white">{t('Unduh PDF', 'Download PDF')}</button>
+          )}
+          <button type="button" onClick={() => setBill(null)} className="mt-2 w-full rounded-lg border border-slate-300 py-2 text-sm">{t('Tutup', 'Close')}</button>
         </Modal>
       )}
 
