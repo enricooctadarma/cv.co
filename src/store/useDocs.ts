@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Template } from '../pdf/CvDocument'
 import type { CvData } from '../types/cv'
-import { emptyData, upgradeData, type SavedCv } from './useCvStore'
+import { upgradeData, type SavedCv } from './useCvStore'
 import { emptyLetter, type LetterInfo } from './useLetterStore'
 import type { Lang, Paper } from './usePrefs'
 
