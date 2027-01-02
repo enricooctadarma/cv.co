@@ -12,7 +12,7 @@ import StylePanel from '../components/StylePanel'
 import ViewToggle, { type View } from '../components/ViewToggle'
 import { useDebounce } from '../hooks/useDebounce'
 import { useT } from '../i18n'
-import LetterDocument from '../pdf/LetterDocument'
+import type { PdfRequest } from '../pdf/request'
 import { emptyData } from '../store/useCvStore'
 import { findDoc, useDocs, type LetterDoc } from '../store/useDocs'
 import type { LetterInfo } from '../store/useLetterStore'
@@ -46,10 +46,8 @@ function Editor({ doc }: { doc: LetterDoc }) {
   const write = (id: string, en: string) => (lang === 'id' ? id : en)
   const body = info.body.startsWith('<') ? info.body : toHtml(info.body.split(/\n\s*\n/))
   const preview = useDebounce(info)
-  const pdf = useMemo(() => {
-    const html = preview.body.startsWith('<') ? preview.body : toHtml(preview.body.split(/\n\s*\n/))
-    return <LetterDocument data={data} info={{ ...preview, body: html }} paper={paper} lang={lang} look={look} />
-  }, [data, preview, paper, lang, look])
+  const html = preview.body.startsWith('<') ? preview.body : toHtml(preview.body.split(/\n\s*\n/))
+  const request: PdfRequest = { kind: 'letter', data, info: { ...preview, body: html }, paper, lang, look, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }
 
   const createDraft = async () => {
     if (info.body && !(await confirmDialog(t('Ganti isi surat yang sekarang?', 'Replace the current letter?'), true))) return
@@ -111,7 +109,7 @@ function Editor({ doc }: { doc: LetterDoc }) {
         <div className={`min-w-0 flex-col gap-3 lg:flex lg:h-[calc(100vh-11rem)] ${view === 'preview' ? 'flex' : 'hidden'}`}>
           <div className="flex justify-end">
             <div>
-              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={!data.fullName.trim() ? t('Isi nama lengkap dulu', 'Add your full name first') : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')} />
+              <DownloadButton request={request} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={!data.fullName.trim() ? t('Isi nama lengkap dulu', 'Add your full name first') : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')} />
             </div>
           </div>
           <details className="max-h-[55%] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
@@ -129,7 +127,7 @@ function Editor({ doc }: { doc: LetterDoc }) {
             <StylePanel target="letter" />
             </div>
           </details>
-          <PdfPreview doc={pdf} />
+          <PdfPreview request={request} />
         </div>
       </div>
     </>

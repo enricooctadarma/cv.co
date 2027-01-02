@@ -7,7 +7,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 
 const reply = (status: number, body: object) => Response.json(body, { status })
 
-// Tanpa body: klaim token starter. { check }: cek hak klaim. { doc }: potong token untuk unduhan.
+// Tanpa body: klaim token starter. { check }: cek hak klaim. Potong token ada di api/pdf.ts.
 export async function POST(request: Request) {
   try {
     const key = process.env.FIREBASE_SERVICE_ACCOUNT
@@ -23,20 +23,11 @@ export async function POST(request: Request) {
     const settings = await getSettings()
     if (settings.maintenance) return reply(503, { error: 'maintenance' })
     const STARTER = settings.starter
-    const COST = settings.cost
     const wallet = db.doc(`wallets/${user.uid}`)
     const body = (await request.json().catch(() => ({}))) as { doc?: string; check?: boolean }
 
-    if (body.doc) {
-      const paid = await db.runTransaction(async (tx) => {
-        const balance = (await tx.get(wallet)).data()?.balance ?? 0
-        if (balance < COST) return false
-        tx.update(wallet, { balance: balance - COST })
-        tx.create(db.collection('tokenLog').doc(), { uid: user.uid, type: 'download', amount: -COST, at: FieldValue.serverTimestamp() })
-        return true
-      })
-      return paid ? reply(200, { ok: true }) : reply(402, { error: 'balance' })
-    }
+    // Tab lama yang belum dimuat ulang masih mengirim { doc }
+    if (body.doc) return reply(410, { error: 'reload' })
 
     // Dicatat per email (di-hash), jadi hapus akun lalu daftar lagi tidak dapat token baru
     const claim = db.doc(`starterClaims/${createHash('sha256').update(user.email.toLowerCase()).digest('hex')}`)

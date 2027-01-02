@@ -1,14 +1,14 @@
 import { useSettings } from '../store/useSettings'
-import { pdf } from '@react-pdf/renderer'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { auth } from '../firebase'
 import { useT } from '../i18n'
+import { fetchPdf, type PdfRequest } from '../pdf/request'
 import { toast } from './Feedback'
 
-type Props = { doc: Parameters<typeof pdf>[0]; fileName: string; missing?: string }
+type Props = { request: PdfRequest; fileName: string; missing?: string }
 
-export default function DownloadButton({ doc, fileName, missing }: Props) {
+export default function DownloadButton({ request, fileName, missing }: Props) {
   const t = useT()
   const { cost } = useSettings()
   const navigate = useNavigate()
@@ -17,19 +17,14 @@ export default function DownloadButton({ doc, fileName, missing }: Props) {
   const download = async () => {
     setBusy(true)
     try {
-      const blob = await pdf(doc).toBlob()
-      const res = await fetch('/api/wallet', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ doc: window.location.pathname.slice(-8) }),
-      })
+      const res = await fetchPdf(request, 'download')
       if (res.status === 402) {
         toast(t('Token tidak cukup. Top up dulu.', 'Not enough tokens. Top up first.'), 'error')
         navigate('/token')
         return
       }
       if (!res.ok) throw new Error(String(res.status))
-      const url = URL.createObjectURL(blob)
+      const url = URL.createObjectURL(await res.blob())
       const link = document.createElement('a')
       link.href = url
       link.download = fileName.replace(/[\\/:*?"<>|]/g, '-')

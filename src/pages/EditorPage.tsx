@@ -1,6 +1,6 @@
 import { toast } from '../components/Feedback'
 import Select from '../components/Select'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useParams } from 'react-router'
 import CvTools from '../components/CvTools'
 import DocHeader from '../components/DocHeader'
@@ -11,7 +11,7 @@ import TemplatePicker from '../components/TemplatePicker'
 import ViewToggle, { type View } from '../components/ViewToggle'
 import { useDebounce } from '../hooks/useDebounce'
 import { useT } from '../i18n'
-import CvDocument from '../pdf/CvDocument'
+import type { PdfRequest } from '../pdf/request'
 import { findDoc, useDocs, type CvDoc } from '../store/useDocs'
 import { papers, usePrefs, type Lang, type Paper } from '../store/usePrefs'
 import DataPage from './DataPage'
@@ -25,13 +25,9 @@ function Editor({ doc }: { doc: CvDoc }) {
   const patch = useDocs((s) => s.patch)
   const data = useDebounce(doc.data)
   const { line, styles, simple } = usePrefs()
-  const style = useDebounce(JSON.stringify([styles, line, simple]), 300)
   const { template, paper, lang } = doc
   const look = template === 'resume' ? undefined : simple[template]
-  const pdf = useMemo(
-    () => <CvDocument data={data} template={template} paper={paper} lang={lang} look={look} />,
-    [data, template, paper, lang, style],
-  )
+  const request: PdfRequest = { kind: 'cv', data, template, paper, lang, look, styles, line }
 
   return (
     <>
@@ -45,7 +41,7 @@ function Editor({ doc }: { doc: CvDoc }) {
         <div className={`min-w-0 flex-col gap-3 lg:flex lg:h-[calc(100vh-11rem)] ${view === 'preview' ? 'flex' : 'hidden'}`}>
           <div className="flex justify-end">
             <div>
-              <DownloadButton doc={pdf} fileName={`CV - ${data.fullName}.pdf`} missing={data.fullName.trim() ? '' : t('Isi nama lengkap dulu', 'Add your full name first')} />
+              <DownloadButton request={request} fileName={`CV - ${data.fullName}.pdf`} missing={data.fullName.trim() ? '' : t('Isi nama lengkap dulu', 'Add your full name first')} />
             </div>
           </div>
           <details className="max-h-[55%] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
@@ -64,7 +60,7 @@ function Editor({ doc }: { doc: CvDoc }) {
             <StylePanel target={template} />
             </div>
           </details>
-          <PdfPreview doc={pdf} />
+          <PdfPreview request={request} />
         </div>
       </div>
     </>

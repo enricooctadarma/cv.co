@@ -20,9 +20,10 @@ export function asHtml(text = '', list = false) {
 
 export const plain = (html: string) => (parse(html.replaceAll('</p>', ' </p>')).textContent ?? '').trim()
 
+// 3 = node teks; konstanta Node.TEXT_NODE tidak ada di server
 const inline = (node: Node): ReactNode =>
   Array.from(node.childNodes).map((child, i) => {
-    if (child.nodeType === Node.TEXT_NODE) return child.textContent
+    if (child.nodeType === 3) return child.textContent
     if (child.nodeName === 'BR') return '\n'
     return <Text key={i} style={marks[child.nodeName as keyof typeof marks]}>{inline(child)}</Text>
   })

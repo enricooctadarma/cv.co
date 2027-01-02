@@ -1,10 +1,9 @@
 import Watermark from './Watermark'
 import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer'
 import type { ReactNode } from 'react'
-import { papers, usePrefs, type Lang, type Paper, type TextStyle } from '../store/usePrefs'
+import { papers, type Lang, type Line, type Paper, type Part, type TextStyle } from '../store/usePrefs'
 import type { CvData, Experience } from '../types/cv'
 import { formatMonth } from './dates'
-import './fonts'
 import { asHtml, richPdf } from './richPdf'
 
 const labels = {
@@ -31,8 +30,8 @@ const css = (v: TextStyle) => ({
 })
 const url = (link: string) => (link.startsWith('http') ? link : `https://${link}`)
 
-export default function ResumeDocument({ data, paper, lang, watermark }: { data: CvData; paper: Paper; lang: Lang; watermark?: boolean }) {
-  const { styles, line } = usePrefs.getState()
+export default function ResumeDocument({ data, paper, lang, styles, line, watermark }: {
+  data: CvData; paper: Paper; lang: Lang; styles: Record<Part, TextStyle>; line: Line; watermark?: boolean }) {
   const t = labels[lang]
 
   const s = StyleSheet.create({
