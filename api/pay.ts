@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     if (!getApps().length) initializeApp({ credential: cert(JSON.parse(serviceAccount)) })
 
     const idToken = request.headers.get('authorization')?.replace('Bearer ', '') ?? ''
-    const user = await getAuth().verifyIdToken(idToken).catch(() => null)
+    const user = await getAuth().verifyIdToken(idToken, true).catch(() => null)
     if (!user) return reply(401, { error: 'unauthorized' })
 
     const { pack, check } = (await request.json().catch(() => ({}))) as { pack?: number; check?: string }

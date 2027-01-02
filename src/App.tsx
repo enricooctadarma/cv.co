@@ -11,6 +11,7 @@ import PrivacyPage from './pages/PrivacyPage'
 const EditorPage = lazy(() => import('./pages/EditorPage'))
 const LetterPage = lazy(() => import('./pages/LetterPage'))
 const TopUpPage = lazy(() => import('./pages/TopUpPage'))
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 
 const load = (page: ReactNode) => (
@@ -29,6 +30,7 @@ export default function App() {
       <Routes>
         <Route index element={<Welcome />} />
         <Route path="privasi" element={<PrivacyPage />} />
+        <Route path="admin" element={<RequireAuth>{load(<AdminPage />)}</RequireAuth>} />
         <Route element={<RequireAuth><Layout /></RequireAuth>}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="cv/:id" element={load(<EditorPage />)} />

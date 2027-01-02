@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
     const idToken = request.headers.get('authorization')?.replace('Bearer ', '')
     if (!idToken) return reply(401, { error: 'unauthorized' })
-    const user = await getAuth().verifyIdToken(idToken).catch(() => null)
+    const user = await getAuth().verifyIdToken(idToken, true).catch(() => null)
     if (!user?.email || !user.email_verified) return reply(401, { error: 'unauthorized' })
 
     const db = getFirestore()

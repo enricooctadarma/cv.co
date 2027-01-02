@@ -15,7 +15,7 @@ export async function POST(request: Request) {
 
   // Hanya user yang sudah login, maksimal 5 ringkasan per hari
   const idToken = request.headers.get('authorization')?.replace('Bearer ', '') ?? ''
-  const user = await getAuth().verifyIdToken(idToken).catch(() => null)
+  const user = await getAuth().verifyIdToken(idToken, true).catch(() => null)
   if (!user) return reply(401, { error: 'unauthorized' })
   const db = getFirestore()
   const usage = db.doc(`aiUsage/${user.uid}`)
