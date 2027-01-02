@@ -6,6 +6,7 @@ import { useT } from '../i18n'
 import { startSync, stopSync } from '../sync'
 import { Footer, LangSwitch, ThemeSwitch } from './Controls'
 import { toast } from './Feedback'
+import { PageLoader } from './PageLoader'
 
 export default function RequireAuth({ children }: { children: ReactNode }) {
   const t = useT()
@@ -76,7 +77,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
           <p>{t('Gagal memuat data', 'Failed to load data')}. {message}</p>
           <button type="button" onClick={() => setAttempt(attempt + 1)} className="rounded-lg bg-teal-700 px-5 py-2 text-white">{t('Coba lagi', 'Retry')}</button>
         </div>
-      ) : <p>{t('Memuat...', 'Loading...')}</p>}
+      ) : <PageLoader />}
     </div>
   )
 }

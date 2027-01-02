@@ -1,8 +1,8 @@
-import { useT } from './i18n'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Feedback from './components/Feedback'
 import Layout from './components/Layout'
+import RouteLoader, { PageLoader } from './components/PageLoader'
 import RequireAuth from './components/RequireAuth'
 import { Dashboard, Welcome } from './pages/Home'
 import { usePrefs } from './store/usePrefs'
@@ -13,13 +13,8 @@ const LetterPage = lazy(() => import('./pages/LetterPage'))
 const TopUpPage = lazy(() => import('./pages/TopUpPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 
-function Loading() {
-  const t = useT()
-  return <p className="p-10 text-center text-sm text-slate-500">{t('Memuat...', 'Loading...')}</p>
-}
-
 const load = (page: ReactNode) => (
-  <Suspense fallback={<Loading />}>{page}</Suspense>
+  <Suspense fallback={<PageLoader />}>{page}</Suspense>
 )
 
 export default function App() {
@@ -43,6 +38,7 @@ export default function App() {
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
       </Routes>
+      <RouteLoader />
       <Feedback />
     </BrowserRouter>
   )
