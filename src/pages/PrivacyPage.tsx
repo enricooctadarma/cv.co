@@ -11,7 +11,7 @@ export default function PrivacyPage() {
   const t = useT()
   const home = auth.currentUser ? '/dashboard' : '/'
   const parts = [
-    [t('Data yang disimpan', 'Data we store'), t('Nama, email, dan foto profil akun Google, serta isi CV dan surat lamaran yang kamu masukkan, termasuk nomor HP, alamat, foto, dan tanda tangan.', 'Your Google account name, email, and profile photo, plus what you enter in your CV and letters, including phone, address, photo, and signature.')],
+    [t('Data yang disimpan', 'Data we store'), t('Nama, email, dan foto profil akun Google, nama panggilan, umur, dan peran yang kamu isi, serta isi CV dan surat lamaran yang kamu masukkan, termasuk nomor HP, alamat, foto, dan tanda tangan.', 'Your Google account name, email, and profile photo, your nickname, age, and role, plus what you enter in your CV and letters, including phone, address, photo, and signature.')],
     [t('Kegunaan data', 'How your data is used'), t('Untuk masuk ke akun, menyimpan dokumenmu, menampilkan pratinjau, dan membuat PDF. Data tidak dijual.', 'To sign you in, save your documents, show previews, and create PDFs. Your data is not sold.')],
     [t('Tempat penyimpanan', 'Where it is stored'), t('Di Google Firebase dan di penyimpanan browser yang kamu pakai.', 'In Google Firebase and in your browser storage.')],
     [t('Ringkasan AI', 'AI summary'), t('Jika kamu memakai tombol AI, data profesi, pengalaman, pendidikan, dan keahlian dikirim ke Google Gemini.', 'If you use the AI button, your job title, experience, education, and skills are sent to Google Gemini.')],
