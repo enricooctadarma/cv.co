@@ -16,6 +16,7 @@ const TopUpPage = lazy(() => import('./pages/TopUpPage'))
 const AdminPage = lazy(() => import('./pages/AdminPage'))
 const ReportPage = lazy(() => import('./pages/ReportPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
+const NotifPage = lazy(() => import('./pages/NotifPage'))
 
 const load = (page: ReactNode) => (
   <Suspense fallback={<PageLoader />}>{page}</Suspense>
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="surat/:id" element={load(<LetterPage />)} />
           <Route path="token" element={load(<TopUpPage />)} />
           <Route path="lapor" element={load(<ReportPage />)} />
+          <Route path="notifikasi" element={load(<NotifPage />)} />
           <Route path="akun" element={load(<AccountPage />)} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>

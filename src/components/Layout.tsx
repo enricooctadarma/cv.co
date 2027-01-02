@@ -8,7 +8,7 @@ import { useT } from '../i18n'
 import { logout, useSync } from '../sync'
 import { useAdmin } from '../store/useAdmin'
 import { useDisplayName } from '../store/useProfile'
-import { useReplies, useWatchReplies } from '../store/useReplies'
+import { useNotif, useWatchNotifs } from '../store/useNotif'
 import { Footer, LangSwitch, ThemeSwitch } from './Controls'
 import Onboarding from './Onboarding'
 
@@ -22,8 +22,8 @@ export default function Layout() {
   const user = auth.currentUser
   const name = useDisplayName()
   const admin = useAdmin()
-  const { unread } = useReplies()
-  useWatchReplies()
+  const { unread } = useNotif()
+  useWatchNotifs()
   const editing = /^\/(cv|surat)\//.test(pathname)
   const settings = useSettings()
   const menu = useRef<HTMLDetailsElement>(null)
@@ -69,10 +69,12 @@ export default function Layout() {
                 <p className="truncate px-3 pt-2 text-sm font-bold">{name}</p>
                 <p className="mb-2 truncate border-b border-slate-100 px-3 pb-2 text-xs text-slate-500">{user?.email}</p>
                 <Link to="/dashboard" className={`${item} hover:bg-slate-100`}>{t('Beranda', 'Dashboard')}</Link>
-                <Link to="/lapor" className={`${item} flex items-center justify-between hover:bg-slate-100`}>
-                  {t('Notifikasi', 'Notifications')}
-                  {unread > 0 && <span className="rounded-full bg-red-500 px-2 text-xs font-bold text-white">{unread}</span>}
-                </Link>
+                {admin === false && (
+                  <Link to="/notifikasi" className={`${item} flex items-center justify-between hover:bg-slate-100`}>
+                    {t('Notifikasi', 'Notifications')}
+                    {unread > 0 && <span className="rounded-full bg-red-500 px-2 text-xs font-bold text-white">{unread}</span>}
+                  </Link>
+                )}
                 <Link to="/token" className={`${item} hover:bg-slate-100`}>{t('Token', 'Tokens')}</Link>
                 <Link to="/lapor" className={`${item} hover:bg-slate-100`}>{t('Laporkan masalah', 'Report a problem')}</Link>
                 <Link to="/akun" className={`${item} hover:bg-slate-100`}>{t('Pengaturan akun', 'Account settings')}</Link>
