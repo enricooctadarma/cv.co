@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router'
 import Celebration from '../components/Celebration'
 import { Modal, toast } from '../components/Feedback'
 import { auth, db } from '../firebase'
+import TokenHistory from '../components/TokenHistory'
 import { useT } from '../i18n'
 import { downloadReceipt } from '../pdf/receiptPdf'
 import { claimStarter } from '../store/useProfile'
@@ -219,6 +220,8 @@ export default function TopUpPage() {
       )}
 
       {celebrate && <Celebration onClose={() => navigate('/dashboard')} />}
+
+      <TokenHistory />
 
       {receipt && (
         <Modal title={t('Struk pembayaran', 'Payment receipt')} onClose={() => setBill(null)}>

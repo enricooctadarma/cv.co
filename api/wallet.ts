@@ -28,6 +28,7 @@ export async function POST(request: Request) {
         const balance = (await tx.get(wallet)).data()?.balance ?? 0
         if (balance < COST) return false
         tx.update(wallet, { balance: balance - COST })
+        tx.create(db.collection('tokenLog').doc(), { uid: user.uid, type: 'download', amount: -COST, at: FieldValue.serverTimestamp() })
         return true
       })
       return paid ? reply(200, { ok: true }) : reply(402, { error: 'balance' })
@@ -47,6 +48,7 @@ export async function POST(request: Request) {
       if ((await tx.get(claim)).exists) return false
       tx.create(claim, { at: FieldValue.serverTimestamp() })
       tx.set(wallet, { balance: FieldValue.increment(STARTER), starterClaimed: true }, { merge: true })
+      tx.create(db.collection('tokenLog').doc(), { uid: user.uid, type: 'starter', amount: STARTER, at: FieldValue.serverTimestamp() })
       return true
     })
     if (claimed) return reply(200, { ok: true })

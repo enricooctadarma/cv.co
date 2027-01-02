@@ -1,3 +1,4 @@
+import { emptyData } from '../store/useCvStore'
 import Select from '../components/Select'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
@@ -21,6 +22,16 @@ function backup() {
   link.download = 'backup-cv.json'
   link.click()
   URL.revokeObjectURL(link.href)
+}
+
+// Tolak file yang isinya rusak supaya tidak menimpa dokumen yang ada
+function isDoc(d: unknown) {
+  const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+  if (!isObject(d) || typeof d.id !== 'string' || typeof d.name !== 'string' || typeof d.updatedAt !== 'number') return false
+  if (d.kind === 'letter') return isObject(d.info) && Object.values(d.info).every((v) => typeof v === 'string')
+  const data = d.data
+  return d.kind === 'cv' && isObject(data) && Object.entries(emptyData).every(([key, fallback]) =>
+    data[key] === undefined || (Array.isArray(fallback) ? Array.isArray(data[key]) && (data[key] as unknown[]).every((v) => v !== null) : typeof data[key] === typeof fallback))
 }
 
 function read(text: string) {
@@ -124,6 +135,7 @@ export default function AccountPage() {
     if (!file) return
     try {
       const content = read(await file.text())
+      if (!content.docs.length || content.docs.length > maxDocs || !content.docs.every(isDoc)) throw new Error('invalid')
       if (!(await confirmDialog(t('Ganti semua data sekarang?', 'Replace all current data?'), true))) return
       useDocs.setState({ docs: content.docs })
       if (content.prefs) usePrefs.setState(content.prefs)

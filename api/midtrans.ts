@@ -38,6 +38,7 @@ export async function POST(request: Request) {
       if (paid && Number(s.gross_amount) === data.price) {
         tx.update(order, { status: 'paid', paidAt: FieldValue.serverTimestamp() })
         tx.set(db.doc(`wallets/${data.uid}`), { balance: FieldValue.increment(data.tokens) }, { merge: true })
+        tx.create(db.collection('tokenLog').doc(), { uid: data.uid, type: 'purchase', amount: data.tokens, at: FieldValue.serverTimestamp() })
       } else if (failed) tx.update(order, { status: 'failed' })
     })
     return new Response('ok')

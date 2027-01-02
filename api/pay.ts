@@ -40,6 +40,7 @@ export async function POST(request: Request) {
         if (['settlement', 'capture'].includes(s.transaction_status ?? '') && Number(s.gross_amount) === data.price) {
           tx.update(ref, { status: 'paid', paidAt: FieldValue.serverTimestamp() })
           tx.set(db.doc(`wallets/${data.uid}`), { balance: FieldValue.increment(data.tokens) }, { merge: true })
+          tx.create(db.collection('tokenLog').doc(), { uid: data.uid, type: 'purchase', amount: data.tokens, at: FieldValue.serverTimestamp() })
           return 'paid'
         }
         if (['expire', 'cancel', 'deny'].includes(s.transaction_status ?? '')) {

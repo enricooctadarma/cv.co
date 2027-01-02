@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useT } from '../i18n'
 
-const DURATION = 700 // lama loading tiap pindah halaman, dalam milidetik
+const DURATION = 150 // lama loading tiap pindah halaman, dalam milidetik
 const lines = ['w-1/2', 'w-full', 'w-5/6', 'w-full', 'w-2/3']
 
 // Ciri khas: selembar CV yang sedang ditulis baris demi baris
