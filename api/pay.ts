@@ -83,6 +83,7 @@ export async function POST(request: Request) {
       await order.update({ status: 'failed' })
       return reply(502, { error: 'midtrans', code: data.status_code })
     }
+    await order.update({ qrUrl }) // disimpan supaya QR bisa dibuka lagi
     return reply(200, { orderId, qrUrl })
   } catch (e) {
     console.error(e)

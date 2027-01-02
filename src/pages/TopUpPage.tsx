@@ -14,7 +14,8 @@ const packs = [
   { name: ['Puas', 'Max'] as const, tokens: 100, price: 35000 },
 ]
 
-type Order = { id: string; tokens: number; price: number; status: 'pending' | 'paid' | 'failed'; createdAt?: { toMillis: () => number } }
+type Order = { id: string; tokens: number; price: number; status: 'pending' | 'paid' | 'failed'; qrUrl?: string; createdAt?: { toMillis: () => number } }
+const LIFETIME = 15 * 60 * 1000 // masa berlaku QR, sama dengan di api/pay.ts
 type Wallet = { balance: number; starterClaimed: boolean }
 
 export default function TopUpPage() {
@@ -33,7 +34,10 @@ export default function TopUpPage() {
   ), [])
 
   const [orders, setOrders] = useState<Order[]>([])
-  const [qr, setQr] = useState<{ orderId: string; qrUrl: string; until: number } | null>(null)
+  // Pesanan yang modalnya sedang terbuka. qrUrl dipakai selama data pesanan belum termuat.
+  const [open, setOpen] = useState<{ id: string; qrUrl?: string; until?: number } | null>(null)
+  const [note, setNote] = useState('')
+  const [checking, setChecking] = useState(false)
   const [now, setNow] = useState(Date.now())
 
   useEffect(() => onSnapshot(
@@ -42,20 +46,19 @@ export default function TopUpPage() {
     () => setOrders([]),
   ), [])
 
-  // Tutup QR begitu status pesanan berubah
-  const current = orders.find((o) => o.id === qr?.orderId)
-  useEffect(() => {
-    if (!current || current.status === 'pending') return
-    setQr(null)
-    if (current.status === 'paid') toast(t(`${current.tokens} token masuk ke saldomu`, `${current.tokens} tokens added`))
-    else toast(t('Pembayaran gagal atau kedaluwarsa', 'Payment failed or expired'), 'error')
-  }, [current?.status])
+  const current = orders.find((o) => o.id === open?.id)
+  const status = current?.status ?? 'pending'
+  const qrUrl = current?.qrUrl ?? open?.qrUrl
+  const until = current?.createdAt ? current.createdAt.toMillis() + LIFETIME : (open?.until ?? 0)
+  const left = Math.max(0, Math.round((until - now) / 1000))
 
   useEffect(() => {
-    if (!qr) return
+    if (!open) return
+    setNow(Date.now())
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
-  }, [qr])
+  }, [open])
+
   const [bill, setBill] = useState<string | null>(null)
   const receipt = orders.find((o) => o.id === bill)
   const statusText = { pending: t('Menunggu', 'Pending'), paid: t('Berhasil', 'Paid'), failed: t('Gagal', 'Failed') }
@@ -72,7 +75,12 @@ export default function TopUpPage() {
     .then(() => toast(t('Bukti diunduh', 'Receipt downloaded')))
     .catch(() => toast(t('Gagal membuat PDF', 'Failed to create the PDF'), 'error'))
 
+  // Hasilnya ditampilkan di dalam modal, bukan lewat notifikasi
   const checkStatus = async (orderId: string, quiet = false) => {
+    if (!quiet) {
+      setChecking(true)
+      setNote('')
+    }
     try {
       const res = await fetch('/api/pay', {
         method: 'POST',
@@ -80,20 +88,27 @@ export default function TopUpPage() {
         body: JSON.stringify({ check: orderId }),
       })
       if (!res.ok) throw new Error()
-      const { status } = await res.json()
-      if (!quiet) toast(status === 'paid' ? t('Pembayaran berhasil', 'Payment received') : status === 'failed' ? t('Pembayaran gagal', 'Payment failed') : t('Belum dibayar', 'Not paid yet'), status === 'paid' ? 'success' : 'info')
+      const result = (await res.json()).status
+      // Status berhasil atau gagal tampil otomatis dari data pesanan
+      if (!quiet && result === 'pending') setNote(t('Pembayaran belum diterima. Selesaikan scan QR, lalu periksa lagi.', 'Payment not received yet. Scan the QR, then check again.'))
     } catch {
-      if (!quiet) toast(t('Gagal memeriksa status', 'Could not check the status'), 'error')
+      if (!quiet) setNote(t('Gagal memeriksa status. Coba lagi.', 'Could not check the status. Try again.'))
+    } finally {
+      if (!quiet) setChecking(false)
     }
   }
 
-  // Selama QR terbuka, periksa otomatis tiap 5 detik
+  const show = (id: string, extra?: { qrUrl: string; until: number }) => {
+    setNote('')
+    setOpen({ id, ...extra })
+  }
+
+  // Selama QR terbuka dan belum dibayar, periksa otomatis tiap 5 detik
   useEffect(() => {
-    if (!qr) return
-    const timer = window.setInterval(() => { if (Date.now() < qr.until) checkStatus(qr.orderId, true) }, 5000)
+    if (!open || status !== 'pending') return
+    const timer = window.setInterval(() => { if (Date.now() < until) checkStatus(open.id, true) }, 5000)
     return () => window.clearInterval(timer)
-  }, [qr])
-  const left = qr ? Math.max(0, Math.round((qr.until - now) / 1000)) : 0
+  }, [open, status, until])
 
   const pay = async () => {
     setBusy(true)
@@ -106,9 +121,7 @@ export default function TopUpPage() {
       const data = await res.json()
       if (res.status === 429) return toast(t('Terlalu banyak QR. Coba lagi 15 menit lagi.', 'Too many QR codes. Try again in 15 minutes.'), 'info')
       if (!res.ok) throw new Error(data.code ?? data.error)
-      setNow(Date.now())
-      setQr({ ...data, until: Date.now() + 15 * 60 * 1000 })
-      toast(t('QR dibuat', 'QR created'))
+      show(data.orderId, { qrUrl: data.qrUrl, until: Date.now() + LIFETIME })
     } catch (e) {
       toast(`${t('Gagal membuat QR', 'Failed to create the QR')} (${(e as Error).message})`, 'error')
     } finally {
@@ -169,14 +182,16 @@ export default function TopUpPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
           <h2 className="mb-2 font-bold">{t('Riwayat', 'History')}</h2>
           {orders.slice(0, 10).map((o) => (
-            <div key={o.id} className="flex flex-wrap items-center gap-2 border-t border-slate-100 py-3">
-              <div className="mr-auto">
+            // Layar sempit: status dan tombol disusun ke bawah selebar kartu
+            <div key={o.id} className="flex flex-col gap-2 border-t border-slate-100 py-3 sm:flex-row sm:items-center">
+              <div className="sm:mr-auto">
                 <p className="font-medium">{o.tokens} token, Rp{o.price.toLocaleString('id-ID')}</p>
                 <p className="text-xs text-slate-500">{o.createdAt ? new Date(o.createdAt.toMillis()).toLocaleString(t('id-ID', 'en-US'), { dateStyle: 'medium', timeStyle: 'short' }) : '-'}</p>
+                {o.status === 'pending' && <button type="button" onClick={() => show(o.id)} className="mt-1 text-xs font-bold text-teal-700 underline">{t('Lihat QR', 'Show QR')}</button>}
               </div>
-              <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${{ pending: 'bg-amber-50 text-amber-700', paid: 'bg-teal-50 text-teal-800', failed: 'bg-red-50 text-red-600' }[o.status]}`}>{statusText[o.status]}</span>
-              {o.status === 'pending' && <button type="button" onClick={() => checkStatus(o.id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">{t('Periksa status', 'Check status')}</button>}
-              <button type="button" onClick={() => setBill(o.id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">{t('Struk', 'Receipt')}</button>
+              <span className={`rounded-full px-2.5 py-1 text-center text-xs font-medium ${{ pending: 'bg-amber-50 text-amber-700', paid: 'bg-teal-50 text-teal-800', failed: 'bg-red-50 text-red-600' }[o.status]}`}>{statusText[o.status]}</span>
+              {o.status === 'pending' && <button type="button" onClick={() => { show(o.id); checkStatus(o.id) }} className="rounded-lg border border-slate-200 px-3 py-2 text-xs sm:py-1.5">{t('Periksa status', 'Check status')}</button>}
+              <button type="button" onClick={() => setBill(o.id)} className="rounded-lg border border-slate-200 px-3 py-2 text-xs sm:py-1.5">{t('Struk', 'Receipt')}</button>
             </div>
           ))}
         </section>
@@ -198,14 +213,33 @@ export default function TopUpPage() {
         </Modal>
       )}
 
-      {qr && (
-        <Modal title={t('Scan QRIS', 'Scan QRIS')} onClose={() => setQr(null)}>
+      {open && (
+        <Modal title={status === 'pending' ? t('Bayar dengan QRIS', 'Pay with QRIS') : t('Status pembayaran', 'Payment status')} onClose={() => setOpen(null)}>
           <div className="space-y-3 text-center text-sm">
-            <img src={qr.qrUrl} alt="QRIS" className="mx-auto w-64 max-w-full rounded-lg bg-white p-2" />
-            <p>{left ? `${t('Berlaku', 'Expires in')} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : t('QR kedaluwarsa, buat yang baru.', 'QR expired, create a new one.')}</p>
-            <a href={qr.qrUrl} target="_blank" rel="noreferrer" className="block underline">{t('Buka gambar QR', 'Open QR image')}</a>
-            <button type="button" onClick={() => checkStatus(qr.orderId)} className="mr-2 rounded-lg bg-teal-700 px-4 py-2 text-white">{t('Periksa status', 'Check status')}</button>
-            <button type="button" onClick={() => setQr(null)} className="rounded-lg border border-slate-300 px-4 py-2">{t('Tutup', 'Close')}</button>
+            {status === 'pending' ? (
+              <>
+                {qrUrl && left > 0 ? (
+                  <>
+                    <img src={qrUrl} alt="QRIS" className="mx-auto w-64 max-w-full rounded-lg bg-white p-2" />
+                    <p>{t('Berlaku', 'Expires in')} {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</p>
+                    <a href={qrUrl} target="_blank" rel="noreferrer" className="block underline">{t('Buka gambar QR', 'Open QR image')}</a>
+                  </>
+                ) : (
+                  <p className="rounded-lg bg-amber-50 p-3 text-amber-700">
+                    {left > 0 ? t('QR pesanan ini tidak tersimpan. Buat pesanan baru.', 'This order has no saved QR. Create a new order.') : t('QR sudah kedaluwarsa. Buat pesanan baru.', 'The QR has expired. Create a new order.')}
+                  </p>
+                )}
+                <p role="status" className={note ? 'rounded-lg bg-amber-50 p-3 text-amber-700' : 'sr-only'}>{note}</p>
+              </>
+            ) : (
+              <p role="status" className={`rounded-lg p-4 font-bold ${status === 'paid' ? 'bg-teal-50 text-teal-800' : 'bg-red-50 text-red-600'}`}>
+                {status === 'paid' ? t(`Pembayaran berhasil. ${current?.tokens} token masuk ke saldomu.`, `Payment received. ${current?.tokens} tokens added.`) : t('Pembayaran gagal atau kedaluwarsa.', 'Payment failed or expired.')}
+              </p>
+            )}
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+              {status === 'pending' && <button type="button" onClick={() => checkStatus(open.id)} disabled={checking} className="rounded-lg bg-teal-700 px-4 py-2 text-white disabled:opacity-40">{checking ? t('Memeriksa...', 'Checking...') : t('Periksa status', 'Check status')}</button>}
+              <button type="button" onClick={() => setOpen(null)} className="rounded-lg border border-slate-300 px-4 py-2">{t('Tutup', 'Close')}</button>
+            </div>
           </div>
         </Modal>
       )}
