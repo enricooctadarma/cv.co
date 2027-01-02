@@ -1,3 +1,4 @@
+import Select from './Select'
 import { Link } from 'react-router'
 import { useT } from '../i18n'
 import { usePrefs } from '../store/usePrefs'
@@ -5,14 +6,11 @@ import { usePrefs } from '../store/usePrefs'
 export function LangSwitch() {
   const { lang, set } = usePrefs()
   return (
-    <div className="flex rounded-full bg-slate-100 p-1">
-      {(['id', 'en'] as const).map((code) => (
-        <button key={code} type="button" onClick={() => set({ lang: code })} aria-pressed={lang === code}
-          className={`rounded-full px-3 py-1 text-xs font-bold ${lang === code ? 'bg-white text-teal-700 shadow-sm' : 'text-slate-400'}`}>
-          {code.toUpperCase()}
-        </button>
-      ))}
-    </div>
+    <Select aria-label={lang === 'id' ? 'Bahasa' : 'Language'} value={lang} onChange={(e) => set({ lang: e.target.value as 'id' | 'en' })}
+      className="h-8 cursor-pointer rounded-full border border-slate-200 bg-white px-2 text-xs font-bold text-slate-700">
+      <option value="id">ID</option>
+      <option value="en">EN</option>
+    </Select>
   )
 }
 

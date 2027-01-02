@@ -97,3 +97,5 @@ html.dark :is(.hover\:border-teal-600):hover { border-color: #2dd4bf; }
 
 .caret { animation: blink 0.9s step-end infinite; }
 @keyframes blink { 50% { opacity: 0; } }
+
+html { scrollbar-gutter: stable; }

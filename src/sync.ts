@@ -86,10 +86,12 @@ export async function startSync(uid: string) {
 }
 
 export async function logout() {
+  const id = usePrefs.getState().lang === 'id'
+  if (!(await confirmDialog(id ? 'Keluar dari akun?' : 'Sign out?', true))) return
   const uid = auth.currentUser?.uid
   if (uid && localStorage.getItem('cv_co_dirty')) {
     await Promise.race([push(uid), new Promise((done) => setTimeout(done, 5000))])
-    if (localStorage.getItem('cv_co_dirty') && !(await confirmDialog('Perubahan terakhir belum tersimpan. Tetap keluar?', true))) return
+    if (localStorage.getItem('cv_co_dirty') && !(await confirmDialog(usePrefs.getState().lang === 'id' ? 'Perubahan terakhir belum tersimpan. Tetap keluar?' : 'Your last changes are not saved. Sign out anyway?', true))) return
   }
   stopSync()
   await signOut(auth)

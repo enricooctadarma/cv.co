@@ -1,3 +1,5 @@
+import { toast } from './Feedback'
+import Select from './Select'
 import { useState } from 'react'
 import { useT } from '../i18n'
 import { fontNames } from '../pdf/fonts'
@@ -16,19 +18,19 @@ function SimplePanel({ target }: { target: Target }) {
     <details className="rounded-xl border border-slate-200 bg-white p-3">
       <summary className="cursor-pointer text-sm font-bold">{t('Gaya teks', 'Text style')}</summary>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <select aria-label="Font" value={value.font} onChange={(e) => update({ font: e.target.value })} className={select}>
+        <Select aria-label="Font" value={value.font} onChange={(e) => update({ font: e.target.value })} className={select}>
           <option value="">{t('Font bawaan', 'Default font')}</option>
           {Object.entries(fontNames).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-        </select>
-        <select aria-label={t('Ukuran', 'Size')} value={value.size} onChange={(e) => update({ size: Number(e.target.value) })} className={select}>
+        </Select>
+        <Select aria-label={t('Ukuran', 'Size')} value={value.size} onChange={(e) => update({ size: Number(e.target.value) })} className={select}>
           <option value={0}>{t('Ukuran bawaan', 'Default size')}</option>
           {[9, 9.5, 10, 10.5, 11, 11.5, 12].map((n) => <option key={n} value={n}>{n} pt</option>)}
-        </select>
+        </Select>
         <label className="flex items-center gap-2 text-xs text-slate-500">
           {colorName}
           <input type="color" value={value.color || (target === 'letter' ? '#000000' : '#115e59')} onChange={(e) => update({ color: e.target.value })} className="h-8 w-10" />
         </label>
-        <button type="button" onClick={() => update(defaultSimple[target])} className="px-2 text-xs text-slate-500">Reset</button>
+        <button type="button" onClick={() => { update(defaultSimple[target]); toast(t('Tampilan direset', 'Appearance reset')) }} className="px-2 text-xs text-slate-500">Reset</button>
       </div>
     </details>
   )
@@ -51,29 +53,29 @@ function ResumePanel() {
     <details className="rounded-xl border border-slate-200 bg-white p-3">
       <summary className="cursor-pointer text-sm font-bold">{t('Gaya teks', 'Text style')}</summary>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <select value={part} onChange={(e) => setPart(e.target.value as Part)} className={`${select} font-bold`}>
+        <Select value={part} onChange={(e) => setPart(e.target.value as Part)} className={`${select} font-bold`}>
           {parts.map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-        </select>
-        <select aria-label="Font" value={value.font} onChange={(e) => update({ font: e.target.value })} className={select}>
+        </Select>
+        <Select aria-label="Font" value={value.font} onChange={(e) => update({ font: e.target.value })} className={select}>
           {Object.entries(fontNames).map(([id, text]) => <option key={id} value={id}>{text}</option>)}
-        </select>
-        <select aria-label={t('Ukuran', 'Size')} value={value.size} onChange={(e) => update({ size: Number(e.target.value) })} className={select}>
+        </Select>
+        <Select aria-label={t('Ukuran', 'Size')} value={value.size} onChange={(e) => update({ size: Number(e.target.value) })} className={select}>
           {[8, 9, 9.5, 10, 10.5, 11, 12, 13, 14, 16, 18, 20, 21, 24, 28, 32].map((n) => <option key={n} value={n}>{n} pt</option>)}
-        </select>
+        </Select>
         {toggles.map(([key, text, look]) => (
           <button key={key} type="button" aria-pressed={value[key]} onClick={() => update({ [key]: !value[key] })}
             className={`h-8 w-9 text-sm ${look} ${value[key] ? 'bg-teal-700 text-white' : 'bg-slate-100'}`}>{text}</button>
         ))}
         <input type="color" aria-label={t('Warna', 'Color')} value={value.color} onChange={(e) => update({ color: e.target.value })} className="h-8 w-10" />
-        <select aria-label={t('Garis judul', 'Title line')} value={line} onChange={(e) => set({ line: e.target.value as Line })} className={select}>
+        <Select aria-label={t('Garis judul', 'Title line')} value={line} onChange={(e) => set({ line: e.target.value as Line })} className={select}>
           <option value="solid">{t('Garis tipis', 'Thin line')}</option>
           <option value="thick">{t('Garis tebal', 'Thick line')}</option>
           <option value="double">{t('Garis ganda', 'Double line')}</option>
           <option value="dashed">{t('Putus-putus', 'Dashed')}</option>
           <option value="dotted">{t('Titik-titik', 'Dotted')}</option>
           <option value="none">{t('Tanpa garis', 'No line')}</option>
-        </select>
-        <button type="button" onClick={() => set({ styles: defaultStyles })} className="px-2 text-xs text-slate-500">Reset</button>
+        </Select>
+        <button type="button" onClick={() => { set({ styles: defaultStyles }); toast(t('Tampilan direset', 'Appearance reset')) }} className="px-2 text-xs text-slate-500">Reset</button>
       </div>
     </details>
   )

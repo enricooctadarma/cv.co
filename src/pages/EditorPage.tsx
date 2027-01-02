@@ -1,3 +1,5 @@
+import { toast } from '../components/Feedback'
+import Select from '../components/Select'
 import { useMemo, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
 import CvTools from '../components/CvTools'
@@ -49,15 +51,15 @@ function Editor({ doc }: { doc: CvDoc }) {
           <details className="max-h-[55%] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
             <summary className="cursor-pointer text-sm font-bold">{t('Atur tampilan', 'Appearance')}</summary>
             <div className="mt-3 space-y-3">
-          <TemplatePicker value={template} onChange={(next) => patch(doc.id, { template: next })} />
+          <TemplatePicker value={template} onChange={(next) => { patch(doc.id, { template: next }); toast(t('Template diganti', 'Template changed')) }} />
           <div className="flex flex-wrap items-center gap-2">
-            <select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => patch(doc.id, { paper: e.target.value as Paper })} className={select}>
+            <Select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => { patch(doc.id, { paper: e.target.value as Paper }); toast(t('Ukuran kertas diganti', 'Paper size changed')) }} className={select}>
               {Object.keys(papers).map((p) => <option key={p}>{p}</option>)}
-            </select>
-            <select aria-label={t('Bahasa CV', 'CV language')} value={lang} onChange={(e) => patch(doc.id, { lang: e.target.value as Lang })} className={select}>
+            </Select>
+            <Select aria-label={t('Bahasa CV', 'CV language')} value={lang} onChange={(e) => { patch(doc.id, { lang: e.target.value as Lang }); toast(t('Bahasa dokumen diganti', 'Document language changed')) }} className={select}>
               <option value="id">{t('CV: Indonesia', 'CV: Indonesian')}</option>
               <option value="en">{t('CV: Inggris', 'CV: English')}</option>
-            </select>
+            </Select>
           </div>
             <StylePanel target={template} />
             </div>

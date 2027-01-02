@@ -1,7 +1,8 @@
+import Select from '../components/Select'
 import { updateProfile } from 'firebase/auth'
 import { useState, type ChangeEvent } from 'react'
 import { LangSwitch, ThemeSwitch } from '../components/Controls'
-import { confirmDialog, promptDialog, toast } from '../components/Feedback'
+import { confirmDelete, confirmDialog, promptDialog, toast } from '../components/Feedback'
 import { auth } from '../firebase'
 import { useT } from '../i18n'
 import { fromLegacy, maxDocs, useDocs } from '../store/useDocs'
@@ -62,7 +63,7 @@ export default function AccountPage() {
   }
 
   const destroyAccount = async () => {
-    if (!(await confirmDialog(t('Hapus akun beserta semua data secara permanen?', 'Permanently delete your account and all data?'), true))) return
+    if (!(await confirmDelete(t('Hapus akun beserta semua data secara permanen?', 'Permanently delete your account and all data?'), 'HAPUS'))) return
     try {
       await deleteAccount()
       toast(t('Akun dihapus', 'Account deleted'))
@@ -89,7 +90,7 @@ export default function AccountPage() {
   }
 
   const clear = async () => {
-    if (!(await confirmDialog(t('Hapus semua CV dan surat di akun ini?', 'Delete every CV and letter in this account?'), true))) return
+    if (!(await confirmDelete(t('Hapus semua CV dan surat di akun ini?', 'Delete every CV and letter in this account?'), 'HAPUS'))) return
     useDocs.setState({ docs: [] })
     toast(t('Semua dokumen dihapus', 'All documents deleted'))
   }
@@ -126,13 +127,13 @@ export default function AccountPage() {
       <section className={`${card} space-y-3`}>
         <h2 className="font-bold">{t('Bawaan dokumen baru', 'New document defaults')}</h2>
         <div className="flex flex-wrap gap-2">
-          <select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => prefer({ paper: e.target.value as Paper })} className={select}>
+          <Select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => prefer({ paper: e.target.value as Paper })} className={select}>
             {Object.keys(papers).map((p) => <option key={p}>{p}</option>)}
-          </select>
-          <select aria-label={t('Bahasa dokumen', 'Document language')} value={cvLang} onChange={(e) => prefer({ cvLang: e.target.value as Lang })} className={select}>
+          </Select>
+          <Select aria-label={t('Bahasa dokumen', 'Document language')} value={cvLang} onChange={(e) => prefer({ cvLang: e.target.value as Lang })} className={select}>
             <option value="id">{t('Dokumen: Indonesia', 'Document: Indonesian')}</option>
             <option value="en">{t('Dokumen: Inggris', 'Document: English')}</option>
-          </select>
+          </Select>
         </div>
       </section>
       <section className={`${card} space-y-3`}>

@@ -1,3 +1,4 @@
+import { useT } from './i18n'
 import { lazy, Suspense, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import Feedback from './components/Feedback'
@@ -12,8 +13,13 @@ const LetterPage = lazy(() => import('./pages/LetterPage'))
 const TopUpPage = lazy(() => import('./pages/TopUpPage'))
 const AccountPage = lazy(() => import('./pages/AccountPage'))
 
+function Loading() {
+  const t = useT()
+  return <p className="p-10 text-center text-sm text-slate-500">{t('Memuat...', 'Loading...')}</p>
+}
+
 const load = (page: ReactNode) => (
-  <Suspense fallback={<p className="p-10 text-center text-sm text-slate-500">Memuat...</p>}>{page}</Suspense>
+  <Suspense fallback={<Loading />}>{page}</Suspense>
 )
 
 export default function App() {

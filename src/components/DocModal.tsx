@@ -1,3 +1,4 @@
+import Select from './Select'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useT } from '../i18n'
@@ -23,12 +24,12 @@ export default function DocModal({ kind, doc, onClose }: { kind: Doc['kind']; do
   const [paper, setPaper] = useState<Paper>(doc?.paper ?? usePrefs.getState().paper)
   const [lang, setLang] = useState<Lang>(doc?.lang ?? usePrefs.getState().cvLang)
   const [cvId, setCvId] = useState(doc?.kind === 'letter' ? doc.cvId : (cvs[0]?.id ?? ''))
-  const blocked = kind === 'letter' && !cvs.length
+  
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const title = name.trim()
-    if (!title || blocked) return
+    if (!title) return
     const id = doc?.id ?? crypto.randomUUID()
     const shared = { name: title, paper, lang }
     if (doc) {
@@ -59,30 +60,30 @@ export default function DocModal({ kind, doc, onClose }: { kind: Doc['kind']; do
         {kind === 'letter' && (
           <label className={label}>
             {t('Pakai data dari CV', 'Use data from CV')}
-            <select value={cvId} onChange={(e) => setCvId(e.target.value)} className={field}>
+            <Select value={cvId} onChange={(e) => setCvId(e.target.value)} className={field}>
+              <option value="">{t('Tanpa CV, isi sendiri', 'No CV, fill in manually')}</option>
               {cvs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </Select>
           </label>
         )}
         <div className="grid grid-cols-2 gap-3">
           <label className={label}>
             {t('Ukuran kertas', 'Paper size')}
-            <select value={paper} onChange={(e) => setPaper(e.target.value as Paper)} className={field}>
+            <Select value={paper} onChange={(e) => setPaper(e.target.value as Paper)} className={field}>
               {Object.keys(papers).map((p) => <option key={p}>{p}</option>)}
-            </select>
+            </Select>
           </label>
           <label className={label}>
             {t('Bahasa dokumen', 'Document language')}
-            <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} className={field}>
+            <Select value={lang} onChange={(e) => setLang(e.target.value as Lang)} className={field}>
               <option value="id">{t('Indonesia', 'Indonesian')}</option>
               <option value="en">{t('Inggris', 'English')}</option>
-            </select>
+            </Select>
           </label>
         </div>
-        {blocked && <p className="text-sm text-red-600">{t('Buat CV dulu sebelum membuat surat.', 'Create a CV first.')}</p>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="rounded-lg border border-slate-300 px-4 py-2 text-sm">{t('Batal', 'Cancel')}</button>
-          <button type="submit" disabled={blocked || !name.trim()} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
+          <button type="submit" disabled={!name.trim()} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
             {t('Buka editor', 'Open editor')}
           </button>
         </div>

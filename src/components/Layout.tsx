@@ -1,3 +1,4 @@
+import { toast } from './Feedback'
 import { doc, onSnapshot } from 'firebase/firestore'
 import { useEffect, useRef, useState } from 'react'
 import { Link, Outlet, useLocation } from 'react-router'
@@ -43,10 +44,9 @@ export default function Layout() {
   return (
     <div className="flex min-h-screen flex-col bg-slate-100 text-slate-800">
       <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-2.5">
+        <div className={`mx-auto flex ${editing ? 'max-w-7xl' : 'max-w-[66rem]'} items-center justify-between gap-2 px-4 py-2.5`}>
           <Link to="/dashboard" className="text-lg font-bold text-slate-900">CV.Enrico</Link>
           <div className="flex items-center justify-end gap-3">
-            {editing && <span role="status" className={`text-xs ${tones[status]}`}>{saved}</span>}
             {balance !== null && <Link to="/token" className="whitespace-nowrap rounded-full border border-teal-600 px-3 py-1 text-xs font-bold">{balance} token</Link>}
             <LangSwitch />
             <ThemeSwitch />
@@ -58,11 +58,12 @@ export default function Layout() {
                 <Link to="/dashboard" className={`${item} hover:bg-slate-100`}>{t('Beranda', 'Dashboard')}</Link>
                 <Link to="/token" className={`${item} hover:bg-slate-100`}>{t('Token', 'Tokens')}</Link>
                 <Link to="/akun" className={`${item} hover:bg-slate-100`}>{t('Pengaturan akun', 'Account settings')}</Link>
-                <button type="button" onClick={logout} className={`${item} text-red-600 hover:bg-red-50`}>{t('Keluar', 'Sign out')}</button>
+                <button type="button" onClick={() => logout().then(() => { if (!auth.currentUser) toast(t('Berhasil keluar', 'Signed out')) }).catch(() => toast(t('Gagal keluar', 'Sign out failed'), 'error'))} className={`${item} text-red-600 hover:bg-red-50`}>{t('Keluar', 'Sign out')}</button>
               </div>
             </details>
           </div>
         </div>
+        {editing && <p role="status" className={`mx-auto max-w-7xl px-4 pb-1.5 text-right text-xs ${tones[status]}`}>{saved}</p>}
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5"><Outlet /></main>
       <Footer />

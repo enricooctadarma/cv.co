@@ -1,3 +1,4 @@
+import Select from '../components/Select'
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Controller, useFieldArray, useForm, useWatch, type Control, type Path, type UseFormRegister } from 'react-hook-form'
 import { confirmDialog, toast } from '../components/Feedback'
@@ -90,11 +91,13 @@ function ListEditor({ name, control, register }: { name: ListName; control: Cont
               <label key={key} className={label}>
                 {t(id, en)}
                 {key === 'category' ? (
-                  <select {...register(path)} className={input}>
+                  <Controller control={control} name={path as never} render={({ field }) => (
+                    <Select value={String(field.value ?? '')} onChange={field.onChange} className={input}>
                     <option value="">{t('Kerja/Magang', 'Work/Internship')}</option>
                     <option value="org">{t('Organisasi', 'Organization')}</option>
                     <option value="volunteer">{t('Relawan', 'Volunteering')}</option>
-                  </select>
+                  </Select>
+                  )} />
                 ) : (
                   <Suggest options={suggestions[`${name}.${key}`]} {...register(path)} className={input} />
                 )}
@@ -228,7 +231,7 @@ export default function DataPage({ id }: { id: string }) {
                 {t('Pilih foto 3x4', 'Choose 3x4 photo')}
                 <input type="file" accept="image/*" onChange={onPhoto} className="hidden" />
               </label>
-              {values.photo && <button type="button" className={ghost} onClick={() => setValue('photo', '')}>{t('Hapus', 'Remove')}</button>}
+              {values.photo && <button type="button" className={ghost} onClick={() => { setValue('photo', ''); toast(t('Foto dihapus', 'Photo removed')) }}>{t('Hapus', 'Remove')}</button>}
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               {profile.map(([name, id, en]) => (

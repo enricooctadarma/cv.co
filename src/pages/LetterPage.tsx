@@ -1,3 +1,4 @@
+import Select from '../components/Select'
 import { useMemo, useState } from 'react'
 import { Navigate, useParams } from 'react-router'
 import DocHeader from '../components/DocHeader'
@@ -35,8 +36,11 @@ function Editor({ doc }: { doc: LetterDoc }) {
   const [view, setView] = useState<View>('edit')
   const { docs, patch } = useDocs()
   const cvs = docs.filter((d) => d.kind === 'cv')
-  const data = cvs.find((c) => c.id === doc.cvId)?.data ?? emptyData
   const { info, paper, lang } = doc
+  const cv = cvs.find((c) => c.id === doc.cvId)
+  const { senderName = '', senderEmail = '', senderPhone = '', senderAddress = '' } = info
+  const data = useMemo(() => cv?.data ?? { ...emptyData, fullName: senderName, email: senderEmail, phone: senderPhone, address: senderAddress },
+    [cv, senderName, senderEmail, senderPhone, senderAddress])
   const update = (part: Partial<LetterInfo>) => patch(doc.id, { info: { ...info, ...part } })
   const look = usePrefs((s) => s.simple.letter)
   const write = (id: string, en: string) => (lang === 'id' ? id : en)
@@ -74,11 +78,18 @@ function Editor({ doc }: { doc: LetterDoc }) {
           <h2 className="text-xl font-bold">{t('Surat lamaran', 'Cover letter')}</h2>
           <label className={label}>
             {t('Pakai data dari CV', 'Use data from CV')}
-            <select value={data === emptyData ? '' : doc.cvId} onChange={(e) => patch(doc.id, { cvId: e.target.value })} className={input}>
-              <option value="" disabled>{t('Pilih CV', 'Choose a CV')}</option>
+            <Select value={cv ? doc.cvId : ''} onChange={(e) => patch(doc.id, { cvId: e.target.value })} className={input}>
+              <option value="">{t('Tanpa CV, isi sendiri', 'No CV, fill in manually')}</option>
               {cvs.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </Select>
           </label>
+          {!cv && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {([['senderName', 'Nama lengkap', 'Full name'], ['senderEmail', 'Email', 'Email'], ['senderPhone', 'Nomor HP', 'Phone'], ['senderAddress', 'Alamat', 'Address']] as const).map(([name, id, en]) => (
+                <label key={name} className={label}>{t(id, en)}<input value={info[name] ?? ''} onChange={(e) => update({ [name]: e.target.value })} className={input} /></label>
+              ))}
+            </div>
+          )}
           <div className="grid gap-4 md:grid-cols-2">
             {fields.map(([name, id, en, options]) => (
               <label key={name} className={label}>
@@ -100,20 +111,20 @@ function Editor({ doc }: { doc: LetterDoc }) {
         <div className={`min-w-0 flex-col gap-3 lg:flex lg:h-[calc(100vh-11rem)] ${view === 'preview' ? 'flex' : 'hidden'}`}>
           <div className="flex justify-end">
             <div>
-              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={!data.fullName.trim() ? t('Isi nama lengkap di CV dulu', 'Add your full name in the CV first') : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')} />
+              <DownloadButton doc={pdf} fileName={`Surat Lamaran - ${data.fullName}.pdf`} missing={!data.fullName.trim() ? t('Isi nama lengkap dulu', 'Add your full name first') : info.body ? '' : t('Isi surat masih kosong', 'The letter is still empty')} />
             </div>
           </div>
           <details className="max-h-[55%] shrink-0 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3">
             <summary className="cursor-pointer text-sm font-bold">{t('Atur tampilan', 'Appearance')}</summary>
             <div className="mt-3 space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => patch(doc.id, { paper: e.target.value as Paper })} className="border border-slate-200 bg-white px-3 py-2 text-sm">
+            <Select aria-label={t('Ukuran kertas', 'Paper size')} value={paper} onChange={(e) => { patch(doc.id, { paper: e.target.value as Paper }); toast(t('Ukuran kertas diganti', 'Paper size changed')) }} className="border border-slate-200 bg-white px-3 py-2 text-sm">
               {Object.keys(papers).map((p) => <option key={p}>{p}</option>)}
-            </select>
-            <select aria-label={t('Bahasa surat', 'Letter language')} value={lang} onChange={(e) => patch(doc.id, { lang: e.target.value as Lang })} className="border border-slate-200 bg-white px-3 py-2 text-sm">
+            </Select>
+            <Select aria-label={t('Bahasa surat', 'Letter language')} value={lang} onChange={(e) => { patch(doc.id, { lang: e.target.value as Lang }); toast(t('Bahasa dokumen diganti', 'Document language changed')) }} className="border border-slate-200 bg-white px-3 py-2 text-sm">
               <option value="id">{t('Surat: Indonesia', 'Letter: Indonesian')}</option>
               <option value="en">{t('Surat: Inggris', 'Letter: English')}</option>
-            </select>
+            </Select>
           </div>
             <StylePanel target="letter" />
             </div>

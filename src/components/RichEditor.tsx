@@ -14,10 +14,10 @@ export default function RichEditor({ value, onChange }: { value: string; onChang
   })
 
   useEffect(() => {
-    if (editor && value !== editor.getHTML()) editor.commands.setContent(value)
+    if (editor && !editor.isDestroyed && value !== editor.getHTML()) editor.commands.setContent(value)
   }, [editor, value])
 
-  if (!editor) return null
+  if (!editor || editor.isDestroyed) return null
   const run = () => editor.chain().focus()
   const tools: [string, () => void, boolean?][] = [
     ['B', () => run().toggleBold().run(), editor.isActive('bold')],

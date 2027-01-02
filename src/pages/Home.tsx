@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { Footer, LangSwitch, ThemeSwitch } from '../components/Controls'
 import DocModal from '../components/DocModal'
-import { confirmDialog, promptDialog, toast } from '../components/Feedback'
+import { confirmDelete, promptDialog, toast } from '../components/Feedback'
 import { Rotating, Typing } from '../components/TextEffects'
 import { auth } from '../firebase'
 import { useT } from '../i18n'
@@ -104,7 +104,7 @@ export function Dashboard() {
     toast(t('Nama diperbarui', 'Name updated'))
   }
   const destroy = async (doc: Doc) => {
-    if (!(await confirmDialog(t(`Hapus "${doc.name}"?`, `Delete "${doc.name}"?`), true))) return
+    if (!(await confirmDelete(t(`Hapus "${doc.name}"?`, `Delete "${doc.name}"?`), doc.name))) return
     remove(doc.id)
     toast(t('Dokumen dihapus', 'Document deleted'))
   }
@@ -113,21 +113,25 @@ export function Dashboard() {
     <div className="fade-up mx-auto max-w-5xl space-y-6 py-6">
       <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-teal-800 to-slate-900 p-8 text-white">
         <div className="mr-auto">
-          <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing texts={[t('Halo', 'Hello'), 'Hi', 'Welcome'].map((word) => `${word}, ${auth.currentUser?.displayName?.split(' ')[0] ?? ''}`)} /></h1>
+          <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing texts={[t('Halo', 'Hello'), t('Hai', 'Hi'), t('Selamat datang', 'Welcome')].map((word) => `${word}, ${auth.currentUser?.displayName?.split(' ')[0] ?? ''}`)} /></h1>
           <p className="mt-2 text-teal-100">{t('Lanjutkan draf atau buat dokumen baru.', 'Continue a draft or create a new document.')}</p>
         </div>
-        <button type="button" disabled={full} onClick={() => setModal('cv')} className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>
-        <button type="button" disabled={full} onClick={() => setModal('letter')} className="rounded-full border border-white/60 px-5 py-2.5 text-sm font-bold disabled:opacity-40">+ {t('Surat lamaran', 'Cover letter')}</button>
+        <div className="flex gap-2">
+          <button type="button" disabled={full} onClick={() => setModal('cv')} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>
+          <button type="button" disabled={full} onClick={() => setModal('letter')} className="whitespace-nowrap rounded-full border border-white/60 px-5 py-2.5 text-sm font-bold disabled:opacity-40">+ {t('Surat lamaran', 'Cover letter')}</button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-lg font-bold">{t('Riwayat', 'History')} <span className="text-sm font-normal text-slate-400">{docs.length}/{maxDocs}</span></h2>
-        {filters.map(([id, text]) => (
-          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
-            className={`rounded-full px-4 py-1.5 text-sm ${filter === id ? 'bg-slate-900 text-white' : 'bg-white text-slate-500'}`}>
-            {text}
-          </button>
-        ))}
+        <div className="flex gap-2">
+          {filters.map(([id, text]) => (
+            <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}
+              className={`whitespace-nowrap rounded-full px-4 py-1.5 text-sm ${filter === id ? 'bg-slate-900 text-white' : 'bg-white text-slate-500'}`}>
+              {text}
+            </button>
+          ))}
+        </div>
       </div>
 
       {!shown.length && (
@@ -146,8 +150,6 @@ export function Dashboard() {
               </span>
               <span className="mt-3 block truncate font-bold">{doc.name}</span>
               <span className="mt-1 block text-xs text-slate-500">{t('Terakhir diubah', 'Last modified')}: {modified(doc.updatedAt, t('id', 'en') as 'id' | 'en')}</span>
-              <span className="block text-xs text-slate-400">ID: {doc.id.slice(0, 8)}</span>
-              <span className="mt-3 block text-sm font-bold text-teal-700">{t('Buka di editor', 'Open in editor')} →</span>
             </Link>
             <div className="mt-4 flex gap-1.5 border-t border-slate-100 pt-3">
               <button type="button" disabled={full} onClick={() => duplicate(doc)} className={`${button} disabled:opacity-40`}>{t('Duplikat', 'Duplicate')}</button>

@@ -1,6 +1,6 @@
 import { onAuthStateChanged, type User } from 'firebase/auth'
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { auth, login } from '../firebase'
 import { useT } from '../i18n'
 import { startSync, stopSync } from '../sync'
@@ -9,6 +9,7 @@ import { toast } from './Feedback'
 
 export default function RequireAuth({ children }: { children: ReactNode }) {
   const t = useT()
+  const navigate = useNavigate()
   const [user, setUser] = useState<User | null | undefined>(undefined)
   const [ready, setReady] = useState(false)
   const [error, setError] = useState('')
@@ -54,7 +55,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
             <h1 className="text-3xl font-bold text-slate-900">{t('Selamat datang', 'Welcome')}</h1>
             <p className="text-sm text-slate-500">{t('Masuk untuk mulai atau melanjutkan.', 'Sign in to start or continue.')}</p>
             <button type="button" onClick={() => login()
-              .then(() => toast(t('Berhasil masuk', 'Signed in')))
+              .then(() => { navigate('/dashboard', { replace: true }); toast(t('Berhasil masuk', 'Signed in')) })
               .catch((e) => { setError(e.code); toast(t('Gagal masuk', 'Sign in failed'), 'error') })} className="flex w-full items-center justify-center gap-3 rounded-xl border border-slate-300 py-3 font-medium shadow-sm hover:bg-slate-50">
               <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" className="h-5 w-5" />
               {t('Masuk dengan Google', 'Continue with Google')}

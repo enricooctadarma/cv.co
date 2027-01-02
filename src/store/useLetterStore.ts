@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware'
 
 export const emptyLetter = {
   company: '', position: '', source: '', city: '', attachments: 'CV', body: '', signature: '',
+  senderName: '', senderEmail: '', senderPhone: '', senderAddress: '',
 }
 export type LetterInfo = typeof emptyLetter
 
