@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ThemeSwitch } from '../components/Controls'
 import { confirmDelete, confirmDialog, Modal, toast } from '../components/Feedback'
 import { auth } from '../firebase'
+import { Logs, Tokens, Transactions } from './AdminMore'
 
 type Order = { id: string; email?: string; price: number; tokens: number; status: string; createdAt: number }
 type Summary = { totalUsers: number; newUsers: number; revenue: number; downloads: number; tokensUsed: number; aiToday: number; joined: number[]; paid: { at: number; price: number }[]; recent: Order[]; problems: Order[] }
@@ -15,7 +16,7 @@ const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`
 const date = (n: number) => (n ? new Date(n).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-')
 const day = (n: number) => new Date(n).toLocaleDateString('en-CA')
 
-async function api<T>(body: object): Promise<T> {
+export async function api<T>(body: object): Promise<T> {
   const res = await fetch('/api/admin', {
     method: 'POST',
     headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, 'Content-Type': 'application/json' },
@@ -169,8 +170,10 @@ function Users() {
   )
 }
 
+const tabs = ['Ringkasan', 'Pengguna', 'Token', 'Transaksi', 'Log admin'] as const
+
 export default function AdminPage() {
-  const [tab, setTab] = useState<'Ringkasan' | 'Pengguna'>('Ringkasan')
+  const [tab, setTab] = useState<(typeof tabs)[number]>('Ringkasan')
   const [menu, setMenu] = useState(false)
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 md:flex">
@@ -181,13 +184,13 @@ export default function AdminPage() {
       </header>
       <nav className={`${menu ? 'block' : 'hidden'} space-y-1 border-slate-200 bg-white p-4 md:block md:w-52 md:shrink-0 md:border-r`}>
         <p className="mb-3 hidden font-bold md:block">CV.Enrico Admin</p>
-        {(['Ringkasan', 'Pengguna'] as const).map((name) => (
+        {tabs.map((name) => (
           <button key={name} type="button" onClick={() => { setTab(name); setMenu(false) }} className={`block w-full rounded-xl px-3 py-2 text-left text-sm font-medium ${tab === name ? 'bg-teal-700 text-white' : ''}`}>{name}</button>
         ))}
         <Link to="/dashboard" className="block px-3 py-2 text-sm">← Web utama</Link>
         <div className="hidden pt-3 md:block"><ThemeSwitch /></div>
       </nav>
-      <main className="min-w-0 flex-1 p-4">{tab === 'Ringkasan' ? <Overview /> : <Users />}</main>
+      <main className="min-w-0 flex-1 p-4">{tab === 'Ringkasan' ? <Overview /> : tab === 'Pengguna' ? <Users /> : tab === 'Token' ? <Tokens /> : tab === 'Transaksi' ? <Transactions /> : <Logs />}</main>
     </div>
   )
 }

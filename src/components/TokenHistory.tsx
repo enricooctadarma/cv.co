@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { auth, db } from '../firebase'
 import { useT } from '../i18n'
 
-type Entry = { id: string; type: 'starter' | 'purchase' | 'download'; amount: number; at?: { toMillis: () => number } }
+type Entry = { id: string; type: 'starter' | 'purchase' | 'download' | 'admin'; amount: number; at?: { toMillis: () => number } }
 
 export default function TokenHistory() {
   const t = useT()
@@ -15,7 +15,7 @@ export default function TokenHistory() {
     console.error,
   ), [])
 
-  const labels = { starter: t('Token gratis', 'Free tokens'), purchase: t('Pembelian', 'Purchase'), download: t('Unduh PDF', 'PDF download') }
+  const labels = { starter: t('Token gratis', 'Free tokens'), purchase: t('Pembelian', 'Purchase'), download: t('Unduh PDF', 'PDF download'), admin: t('Koreksi admin', 'Admin adjustment') }
   if (!items.length) return null
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">

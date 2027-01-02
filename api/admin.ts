@@ -24,7 +24,8 @@ export async function POST(request: Request) {
     const admins = (process.env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((e) => e.trim())
     if (!admin?.email || !admin.email_verified || !admins.includes(admin.email.toLowerCase())) return reply(403, { error: 'forbidden' })
 
-    const { action, uid, from = 0, to = Date.now() } = (await request.json()) as { action: string; uid?: string; from?: number; to?: number }
+    const body = (await request.json()) as { action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string }
+    const { action, uid, from = 0, to = Date.now() } = body
 
     const allUsers = async () => {
       const users: UserRecord[] = []
@@ -79,6 +80,72 @@ export async function POST(request: Request) {
       })
     }
 
+    const addLog = (what: string, target: string, before: unknown, after: unknown, reason = '') =>
+      db.collection('adminLog').add({ admin: admin.email, action: what, target, before, after, reason, at: FieldValue.serverTimestamp() })
+    const emailMap = async () => new Map((await allUsers()).map((u) => [u.uid, u.email]))
+
+    if (action === 'tokens' || action === 'orders') {
+      const [list, emails] = await Promise.all([
+        action === 'tokens' ? between('tokenLog', 'at') : between('orders', 'createdAt'),
+        emailMap(),
+      ])
+      list.sort((a, b) => (b.at || b.createdAt) - (a.at || a.createdAt))
+      return reply(200, { items: list.map((x) => ({ ...x, email: emails.get(x.uid) ?? '(akun dihapus)' })) })
+    }
+
+    if (action === 'logs') {
+      const snap = await db.collection('adminLog').orderBy('at', 'desc').limit(200).get()
+      return reply(200, { items: snap.docs.map(row) })
+    }
+
+    if (action === 'adjust') {
+      const amount = Number(body.amount)
+      const reason = String(body.reason ?? '').trim()
+      if (!Number.isInteger(amount) || !amount || Math.abs(amount) > 10000 || !reason) return reply(400, { error: 'input' })
+      const target = await auth.getUserByEmail(String(body.email ?? '').trim()).catch(() => null)
+      if (!target) return reply(404, { error: 'user' })
+      const wallet = db.doc(`wallets/${target.uid}`)
+      const ok = await db.runTransaction(async (tx) => {
+        const balance = (await tx.get(wallet)).data()?.balance ?? 0
+        if (balance + amount < 0) return false
+        tx.set(wallet, { balance: balance + amount }, { merge: true })
+        tx.create(db.collection('tokenLog').doc(), { uid: target.uid, type: 'admin', amount, reason, at: FieldValue.serverTimestamp() })
+        tx.create(db.collection('adminLog').doc(), { admin: admin.email, action: 'adjust', target: target.email, before: balance, after: balance + amount, reason, at: FieldValue.serverTimestamp() })
+        return true
+      })
+      return ok ? reply(200, { ok: true }) : reply(400, { error: 'minus' })
+    }
+
+    // Status hanya bisa berubah sesuai jawaban Midtrans, tidak bisa diisi manual
+    if (action === 'recheck') {
+      const orderId = String(body.orderId ?? '')
+      const serverKey = process.env.MIDTRANS_SERVER_KEY
+      if (!serverKey || !/^tk-[\w-]+$/.test(orderId)) return reply(400, { error: 'input' })
+      const base = process.env.MIDTRANS_PRODUCTION === 'true' ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com'
+      const res = await fetch(`${base}/v2/${orderId}/status`, { headers: { Accept: 'application/json', Authorization: `Basic ${Buffer.from(`${serverKey}:`).toString('base64')}` } })
+      const midtrans = (await res.json()) as { transaction_status?: string; gross_amount?: string }
+      const order = db.doc(`orders/${orderId}`)
+      const result = await db.runTransaction(async (tx) => {
+        const data = (await tx.get(order)).data()
+        if (!data) return null
+        const before = data.status as string
+        if (before !== 'paid' && ['settlement', 'capture'].includes(midtrans.transaction_status ?? '') && Number(midtrans.gross_amount) === data.price) {
+          tx.update(order, { status: 'paid', paidAt: FieldValue.serverTimestamp() })
+          tx.set(db.doc(`wallets/${data.uid}`), { balance: FieldValue.increment(data.tokens) }, { merge: true })
+          tx.create(db.collection('tokenLog').doc(), { uid: data.uid, type: 'purchase', amount: data.tokens, at: FieldValue.serverTimestamp() })
+          return { before, after: 'paid' }
+        }
+        if (before === 'pending' && ['expire', 'cancel', 'deny'].includes(midtrans.transaction_status ?? '')) {
+          tx.update(order, { status: 'failed' })
+          return { before, after: 'failed' }
+        }
+        return { before, after: before }
+      })
+      if (!result) return reply(404, { error: 'order' })
+      await addLog('recheck', orderId, result.before, result.after)
+      return reply(200, { status: result.after })
+    }
+
     if (!uid) return reply(400, { error: 'uid' })
 
     // Isi CV dan surat sengaja tidak pernah dibaca
@@ -96,6 +163,12 @@ export async function POST(request: Request) {
     if (action === 'delete') {
       await db.recursiveDelete(db.doc(`users/${uid}`))
       await db.doc(`wallets/${uid}`).delete()
+      await db.doc(`aiUsage/${uid}`).delete()
+      // Riwayat token ikut dihapus; pesanan disimpan sebagai bukti pembayaran
+      const history = await db.collection('tokenLog').where('uid', '==', uid).get()
+      const writer = db.bulkWriter()
+      history.docs.forEach((d) => writer.delete(d.ref))
+      await writer.close()
       await auth.deleteUser(uid)
     } else {
       await auth.updateUser(uid, { disabled: action === 'block' })
