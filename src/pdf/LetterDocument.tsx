@@ -3,7 +3,6 @@ import { Document, Image, Page, StyleSheet, Text, View } from '@react-pdf/render
 import type { LetterInfo } from '../store/useLetterStore'
 import { papers, type Lang, type Paper, type Simple } from '../store/usePrefs'
 import type { CvData } from '../types/cv'
-import './fonts'
 import { richPdf } from './richPdf'
 
 const labels = {
@@ -23,10 +22,13 @@ const s = StyleSheet.create({
   gap: { height: 57 },
 })
 
-export default function LetterDocument({ data, info, paper = 'A4', lang = 'id', look, watermark }: {
-  data: CvData; info: LetterInfo; paper?: Paper; lang?: Lang; look?: Simple; watermark?: boolean }) {
+export default function LetterDocument({ data, info, paper = 'A4', lang = 'id', look, timeZone, watermark }: {
+  data: CvData; info: LetterInfo; paper?: Paper; lang?: Lang; look?: Simple; timeZone?: string; watermark?: boolean }) {
   const t = labels[lang]
-  const today = new Date().toLocaleDateString(t.locale, { dateStyle: 'long' })
+  // Server memakai UTC, jadi tanggal surat mengikuti zona waktu browser
+  const date = (zone: string) => new Date().toLocaleDateString(t.locale, { dateStyle: 'long', timeZone: zone })
+  let today: string
+  try { today = date(timeZone || 'Asia/Jakarta') } catch { today = date('Asia/Jakarta') }
   const edu = data.educations[0]
   const size = look?.size || 11
   const page = { ...s.page, fontSize: size, ...(look?.font && { fontFamily: look.font }), ...(look?.color && { color: look.color }) }
