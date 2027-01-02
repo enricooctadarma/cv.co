@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Badge, button, card, date, field, line, Note, Pager, panel, rupiah, Search, Segmented, Toolbar, usePaged } from '../components/AdminUi'
 import { ThemeSwitch } from '../components/Controls'
 import { confirmDelete, confirmDialog, Modal, toast } from '../components/Feedback'
@@ -234,14 +234,31 @@ const menuGroups = [
   ['Konfigurasi', ['Pengaturan']],
 ] as const
 type Tab = (typeof menuGroups)[number][1][number]
+const slug = (name: string) => name.toLowerCase().replaceAll(' ', '-')
+const groupOf = (tab: Tab) => menuGroups.find(([, names]) => (names as readonly string[]).includes(tab))?.[0] ?? ''
 const pages = { Ringkasan: Overview, Pengguna: Users, Token: Tokens, Transaksi: Transactions, Laporan: Reports, 'Error sistem': System, 'Log admin': Logs, Pengaturan: SettingsForm }
 
 export default function AdminPage() {
-  const [tab, setTab] = useState<Tab>('Ringkasan')
+  // Halaman aktif disimpan di URL (/admin?menu=token), jadi tetap sama setelah di-refresh
+  const [params, setParams] = useSearchParams()
+  const tab = menuGroups.flatMap(([, names]) => [...names] as Tab[]).find((name) => slug(name) === params.get('menu')) ?? 'Ringkasan'
   const [menu, setMenu] = useState(false)
+  const [opened, setOpened] = useState<string>(() => groupOf(tab))
   const Page = pages[tab]
-  const go = (next: Tab) => { setTab(next); setMenu(false); window.scrollTo(0, 0) }
-  const brand = <Link to="/dashboard" className="text-lg font-bold">CV.Enrico <span className="text-teal-700">Admin</span></Link>
+  // Kalau halaman berubah (klik pintasan atau tombol back), grupnya ikut terbuka
+  useEffect(() => { if (groupOf(tab)) setOpened(groupOf(tab)) }, [tab])
+  const go = (next: Tab) => {
+    setParams(next === 'Ringkasan' ? {} : { menu: slug(next) })
+    setMenu(false)
+    window.scrollTo(0, 0)
+  }
+  const brand = <span className="text-lg font-bold">CV.Enrico <span className="text-teal-700">Admin</span></span>
+  const entry = (name: Tab, indent = '') => (
+    <button key={name} type="button" aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}
+      className={`block w-full rounded-xl px-3 py-2 text-left text-sm font-medium ${indent} ${tab === name ? 'bg-teal-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
+      {name}
+    </button>
+  )
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 md:flex">
       <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white p-3 md:hidden">
@@ -251,28 +268,31 @@ export default function AdminPage() {
       </header>
       <aside className={`${menu ? 'block' : 'hidden'} border-b border-slate-200 bg-white p-4 md:sticky md:top-0 md:flex md:h-screen md:w-56 md:shrink-0 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r`}>
         <div className="mb-5 hidden px-3 pt-1 md:block">{brand}</div>
-        <nav className="space-y-4">
-          {menuGroups.map(([group, names]) => (
-            <div key={group} className="space-y-0.5">
-              {group && <p className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wide text-slate-400">{group}</p>}
-              {names.map((name) => (
-                <button key={name} type="button" aria-current={tab === name ? 'page' : undefined} onClick={() => go(name)}
-                  className={`block w-full rounded-xl px-3 py-2 text-left text-sm font-medium ${tab === name ? 'bg-teal-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
-                  {name}
+        <nav className="space-y-1">
+          {menuGroups.map(([group, names]) => {
+            if (!group) return entry(names[0])
+            const expanded = opened === group
+            return (
+              <div key={group}>
+                <button type="button" aria-expanded={expanded} onClick={() => setOpened(expanded ? '' : group)}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-slate-100 ${groupOf(tab) === group ? 'font-bold text-teal-700' : 'text-slate-600'}`}>
+                  {group}
+                  <span aria-hidden className="text-[10px] text-slate-400">{expanded ? '▲' : '▼'}</span>
                 </button>
-              ))}
-            </div>
-          ))}
+                {expanded && <div className="mt-0.5 space-y-0.5">{names.map((name) => entry(name, 'pl-6'))}</div>}
+              </div>
+            )
+          })}
         </nav>
-        <div className="mt-auto hidden items-center justify-between px-1 pt-4 md:flex">
-          <Link to="/dashboard" className="text-xs font-medium text-slate-500">← Kembali</Link>
-          <ThemeSwitch />
+        <div className="mt-4 flex items-center justify-between border-t border-slate-100 px-1 pt-3 md:mt-auto">
+          <Link to="/dashboard" className="text-xs font-medium text-slate-500">← Ke halaman user</Link>
+          <div className="hidden md:block"><ThemeSwitch /></div>
         </div>
       </aside>
       <main className="min-w-0 flex-1 p-4 md:p-8">
         <div className="mx-auto max-w-4xl space-y-5">
           <h1 className="text-2xl font-bold">{tab}</h1>
-          <Page go={go} />
+          <Page key={tab} go={go} />
         </div>
       </main>
     </div>

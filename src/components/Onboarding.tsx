@@ -1,5 +1,5 @@
 import { useSettings } from '../store/useSettings'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { auth } from '../firebase'
 import { useT } from '../i18n'
@@ -13,6 +13,10 @@ import Select from './Select'
 const field = 'w-full rounded-lg border border-slate-200 bg-white px-3.5 py-3 text-sm text-slate-900'
 const button = 'w-full rounded-lg bg-teal-700 py-3 text-sm font-bold text-white disabled:opacity-40'
 const skipKey = 'cv_co_claim_later'
+// Akun yang profil dan klaimnya sudah beres di browser ini, jadi tidak perlu ditutup blur lagi
+const readyKey = 'cv_co_ready'
+// Di bawah navbar (z-20), jadi navbar tetap kelihatan dan halaman di belakangnya tidak
+const overlay = 'fixed inset-0 z-10 grid place-items-center bg-slate-900/30 p-3 pt-16 backdrop-blur-3xl'
 
 // Isi profil satu halaman per pertanyaan, lalu klaim token kalau masih berhak
 export default function Onboarding() {
@@ -21,8 +25,9 @@ export default function Onboarding() {
   const navigate = useNavigate()
   const { lang, set } = usePrefs()
   const user = auth.currentUser!
-  const loaded = useProfile((s) => s.loaded)
-  const [step, setStep] = useState<'off' | 'form' | 'claim' | 'done'>('off')
+  const [step, setStep] = useState<'checking' | 'off' | 'form' | 'claim' | 'done'>(() =>
+    localStorage.getItem(readyKey) === user.uid || sessionStorage.getItem(skipKey) === user.uid ? 'off' : 'checking')
+  const check = useRef<Promise<boolean>>(Promise.resolve(false))
   const [eligible, setEligible] = useState(true)
   const [page, setPage] = useState(0)
   const [name, setName] = useState(user.displayName?.split(' ')[0] ?? '')
@@ -32,28 +37,31 @@ export default function Onboarding() {
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    loadProfile(user.uid).catch((e) => {
-      console.error(e)
-      toast(t('Gagal memuat profil', 'Could not load your profile'), 'error')
-    })
-  }, [user.uid])
-
-  useEffect(() => {
-    const state = useProfile.getState()
-    if (!state.loaded || state.uid !== user.uid) return
     let cancelled = false
-    starterAvailable()
-      .catch((e) => { console.error(e); return false })
-      .then((ok) => {
+    // Profil dan hak klaim dicek bersamaan. Form user baru tidak menunggu server wallet.
+    const eligibility = starterAvailable().catch((e) => { console.error(e); return false })
+    check.current = eligibility
+    eligibility.then((ok) => { if (!cancelled) setEligible(ok) })
+    loadProfile(user.uid)
+      .then(async () => {
         if (cancelled) return
-        setEligible(ok)
-        if (!state.profile) setStep('form')
-        else if (ok && sessionStorage.getItem(skipKey) !== user.uid) setStep('claim')
+        if (!useProfile.getState().profile) return setStep('form')
+        if (sessionStorage.getItem(skipKey) === user.uid) return setStep('off')
+        const ok = await eligibility
+        if (cancelled) return
+        if (!ok) localStorage.setItem(readyKey, user.uid)
+        setStep(ok ? 'claim' : 'off')
+      })
+      .catch((e) => {
+        console.error(e)
+        if (cancelled) return
+        setStep('off')
+        toast(t('Gagal memuat profil', 'Could not load your profile'), 'error')
       })
     return () => { cancelled = true }
-  }, [loaded, user.uid])
+  }, [user.uid])
 
-  const open = step === 'form' || step === 'claim'
+  const open = step === 'checking' || step === 'form' || step === 'claim'
   useEffect(() => {
     if (!open) return
     const root = document.documentElement
@@ -71,8 +79,9 @@ export default function Onboarding() {
     setBusy(true)
     try {
       await saveProfile({ name: name.trim(), age: Number(age), role: finalRole })
-      if (eligible) setStep('claim')
+      if (await check.current) setStep('claim')
       else {
+        localStorage.setItem(readyKey, user.uid)
         setStep('off')
         toast(t('Profil disimpan', 'Profile saved'))
       }
@@ -103,6 +112,13 @@ export default function Onboarding() {
   }
 
   if (step === 'off') return null
+  if (step === 'checking') {
+    return (
+      <div className={overlay} role="status" aria-label={t('Memuat', 'Loading')}>
+        <span className="h-9 w-9 animate-spin rounded-full border-4 border-slate-300 border-t-teal-700" />
+      </div>
+    )
+  }
   if (step === 'done') return <Celebration onClose={() => { setStep('off'); navigate('/dashboard') }} />
 
   const titles = [
@@ -116,10 +132,10 @@ export default function Onboarding() {
   const options: [string, string][] = [...Object.entries(roles).map(([key, pair]): [string, string] => [key, t(...pair)]), ['other', t('Lainnya', 'Other')]]
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-slate-900/50 p-3">
+    <div className={overlay}>
       <style>{`@keyframes rise{from{transform:translateY(24px);opacity:0}}`}</style>
       <div role="dialog" aria-modal="true" aria-label={titles[current][0]}
-        className="max-h-[94vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 text-slate-800 shadow-2xl"
+        className="max-h-full w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-6 text-slate-800 shadow-2xl"
         style={{ animation: 'rise .3s ease-out' }}>
         <div className="flex items-center justify-between">
           <span className="text-sm font-bold">CV.Enrico</span>
