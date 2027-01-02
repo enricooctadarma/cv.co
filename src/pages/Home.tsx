@@ -27,7 +27,7 @@ export function Welcome() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 pb-16">
-        <div className="py-10 sm:py-16">
+        <div className="py-10 sm:py-16 lg:grid lg:grid-cols-[1.4fr_1fr] lg:items-center lg:gap-10">
           <div className="fade-up max-w-3xl space-y-6">
             <h1 className="text-4xl font-bold leading-tight sm:text-6xl">
               <Rotating lines={[
@@ -38,6 +38,11 @@ export function Welcome() {
             </h1>
             <p className="max-w-md text-lg text-slate-600">{t('Isi datamu sekali, lalu pakai untuk CV dan surat lamaran.', 'Enter your data once, use it for your CV and cover letter.')}</p>
             <Link to="/dashboard" className="inline-block rounded-full bg-teal-700 px-8 py-3 font-bold text-white shadow-lg shadow-teal-700/25 hover:-translate-y-1 hover:bg-teal-800">{t('Mulai sekarang', 'Get started')}</Link>
+          </div>
+          {/* Logo bergerak, hanya di layar lebar */}
+          <div aria-hidden className="hidden justify-center lg:flex">
+            <style>{`@keyframes float{0%,100%{translate:0 0;rotate:-4deg}50%{translate:0 -18px;rotate:4deg}}`}</style>
+            <img src="/favicon.svg" alt="" className="w-64 rounded-[3.5rem] shadow-2xl shadow-teal-700/30 xl:w-72" style={{ animation: 'float 5s ease-in-out infinite' }} />
           </div>
         </div>
         <section className="mt-2">
