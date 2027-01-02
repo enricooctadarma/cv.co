@@ -50,6 +50,31 @@ export default function TopUpPage() {
     const timer = window.setInterval(() => setNow(Date.now()), 1000)
     return () => window.clearInterval(timer)
   }, [qr])
+  const [bill, setBill] = useState<string | null>(null)
+  const receipt = orders.find((o) => o.id === bill)
+  const statusText = { pending: t('Menunggu', 'Pending'), paid: t('Berhasil', 'Paid'), failed: t('Gagal', 'Failed') }
+
+  const checkStatus = async (orderId: string, quiet = false) => {
+    try {
+      const res = await fetch('/api/pay', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ check: orderId }),
+      })
+      if (!res.ok) throw new Error()
+      const { status } = await res.json()
+      if (!quiet) toast(status === 'paid' ? t('Pembayaran berhasil', 'Payment received') : status === 'failed' ? t('Pembayaran gagal', 'Payment failed') : t('Belum dibayar', 'Not paid yet'), status === 'paid' ? 'success' : 'info')
+    } catch {
+      if (!quiet) toast(t('Gagal memeriksa status', 'Could not check the status'), 'error')
+    }
+  }
+
+  // Selama QR terbuka, periksa otomatis tiap 5 detik
+  useEffect(() => {
+    if (!qr) return
+    const timer = window.setInterval(() => checkStatus(qr.orderId, true), 5000)
+    return () => window.clearInterval(timer)
+  }, [qr])
   const left = qr ? Math.max(0, Math.round((qr.until - now) / 1000)) : 0
 
   const pay = async () => {
@@ -128,13 +153,34 @@ export default function TopUpPage() {
         <section className="rounded-2xl border border-slate-200 bg-white p-4 text-sm">
           <h2 className="mb-2 font-bold">{t('Riwayat', 'History')}</h2>
           {orders.slice(0, 10).map((o) => (
-            <p key={o.id} className="flex justify-between gap-2 border-t border-slate-100 py-2">
-              <span>{o.createdAt ? new Date(o.createdAt.toMillis()).toLocaleDateString(t('id-ID', 'en-US')) : ''}</span>
+            <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 py-2">
               <span>{o.tokens} token, Rp{o.price.toLocaleString('id-ID')}</span>
-              <span className="font-medium">{{ pending: t('Menunggu', 'Pending'), paid: t('Berhasil', 'Paid'), failed: t('Gagal', 'Failed') }[o.status]}</span>
-            </p>
+              <span className="font-medium">{statusText[o.status]}</span>
+              <span className="flex gap-2">
+                {o.status === 'pending' && <button type="button" onClick={() => checkStatus(o.id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">{t('Periksa status', 'Check status')}</button>}
+                <button type="button" onClick={() => setBill(o.id)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs">{t('Struk', 'Receipt')}</button>
+              </span>
+            </div>
           ))}
         </section>
+      )}
+
+      {receipt && (
+        <Modal title={t('Struk pembayaran', 'Payment receipt')} onClose={() => setBill(null)}>
+          <dl className="space-y-2 text-sm">
+            {[
+              [t('Nomor pesanan', 'Order ID'), receipt.id],
+              [t('Tanggal', 'Date'), receipt.createdAt ? new Date(receipt.createdAt.toMillis()).toLocaleString(t('id-ID', 'en-US')) : '-'],
+              [t('Paket', 'Pack'), `${receipt.tokens} token`],
+              [t('Metode', 'Method'), 'QRIS'],
+              ['Total', `Rp${receipt.price.toLocaleString('id-ID')}`],
+              ['Status', statusText[receipt.status]],
+            ].map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3"><dt className="text-slate-500">{k}</dt><dd className="break-all text-right font-medium">{v}</dd></div>
+            ))}
+          </dl>
+          <button type="button" onClick={() => setBill(null)} className="mt-4 w-full rounded-lg border border-slate-300 py-2 text-sm">{t('Tutup', 'Close')}</button>
+        </Modal>
       )}
 
       {qr && (
@@ -143,6 +189,7 @@ export default function TopUpPage() {
             <img src={qr.qrUrl} alt="QRIS" className="mx-auto w-64 max-w-full rounded-lg bg-white p-2" />
             <p>{left ? `${t('Berlaku', 'Expires in')} ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : t('QR kedaluwarsa, buat yang baru.', 'QR expired, create a new one.')}</p>
             <a href={qr.qrUrl} target="_blank" rel="noreferrer" className="block underline">{t('Buka gambar QR', 'Open QR image')}</a>
+            <button type="button" onClick={() => checkStatus(qr.orderId)} className="mr-2 rounded-lg bg-teal-700 px-4 py-2 text-white">{t('Periksa status', 'Check status')}</button>
             <button type="button" onClick={() => setQr(null)} className="rounded-lg border border-slate-300 px-4 py-2">{t('Tutup', 'Close')}</button>
           </div>
         </Modal>
