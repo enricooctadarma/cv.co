@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { ThemeSwitch } from '../components/Controls'
 import { confirmDelete, confirmDialog, Modal, toast } from '../components/Feedback'
 import { auth } from '../firebase'
-import { Logs, Reports, SettingsForm, Tokens, Transactions } from './AdminMore'
+import { Logs, Reports, SettingsForm, System, Tokens, Transactions } from './AdminMore'
 
 type Order = { id: string; email?: string; price: number; tokens: number; status: string; createdAt: number }
 type Summary = { totalUsers: number; newUsers: number; revenue: number; downloads: number; tokensUsed: number; aiToday: number; openReports: number; joined: number[]; paid: { at: number; price: number }[]; recent: Order[]; problems: Order[] }
@@ -170,7 +170,7 @@ function Users() {
   )
 }
 
-const tabs = ['Ringkasan', 'Pengguna', 'Token', 'Transaksi', 'Laporan', 'Pengaturan', 'Log admin'] as const
+const tabs = ['Ringkasan', 'Pengguna', 'Token', 'Transaksi', 'Laporan', 'Pengaturan', 'Sistem', 'Log admin'] as const
 
 export default function AdminPage() {
   const [tab, setTab] = useState<(typeof tabs)[number]>('Ringkasan')
@@ -190,7 +190,7 @@ export default function AdminPage() {
         <Link to="/dashboard" className="block px-3 py-2 text-sm">← Web utama</Link>
         <div className="hidden pt-3 md:block"><ThemeSwitch /></div>
       </nav>
-      <main className="min-w-0 flex-1 p-4">{tab === 'Ringkasan' ? <Overview /> : tab === 'Pengguna' ? <Users /> : tab === 'Token' ? <Tokens /> : tab === 'Transaksi' ? <Transactions /> : tab === 'Laporan' ? <Reports /> : tab === 'Pengaturan' ? <SettingsForm /> : <Logs />}</main>
+      <main className="min-w-0 flex-1 p-4">{tab === 'Ringkasan' ? <Overview /> : tab === 'Pengguna' ? <Users /> : tab === 'Token' ? <Tokens /> : tab === 'Transaksi' ? <Transactions /> : tab === 'Laporan' ? <Reports /> : tab === 'Pengaturan' ? <SettingsForm /> : tab === 'Sistem' ? <System /> : <Logs />}</main>
     </div>
   )
 }

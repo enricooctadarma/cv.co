@@ -228,3 +228,33 @@ export function SettingsForm() {
     </form>
   )
 }
+type AppError = { id: string; type: string; message: string; uid: string; resolved: boolean; createdAt: number }
+
+export function System() {
+  const { items, load } = useItems('errors')
+  const errors = items as unknown as AppError[] | null
+  const resolve = async (errorId: string) => {
+    try {
+      await api({ action: 'resolve', errorId })
+      toast('Ditandai beres')
+      load()
+    } catch (e) {
+      toast((e as Error).message, 'error')
+    }
+  }
+  return (
+    <div className="space-y-3">
+      <Empty items={errors} />
+      {errors?.map((x) => (
+        <div key={x.id} className={`${card} flex flex-wrap items-center gap-3 ${x.resolved ? 'opacity-60' : ''}`}>
+          <div className="mr-auto min-w-0">
+            <p className="font-medium">{x.type}</p>
+            <p className="break-words text-xs">{x.message}</p>
+            <p className="break-all text-xs text-slate-500">{date(x.createdAt)}{x.uid && ` · ${x.uid}`}</p>
+          </div>
+          {x.resolved ? <span>Beres</span> : <button type="button" onClick={() => resolve(x.id)} className={field}>Sudah beres</button>}
+        </div>
+      ))}
+    </div>
+  )
+}

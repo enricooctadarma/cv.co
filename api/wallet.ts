@@ -1,3 +1,4 @@
+import { logError } from './_log.js'
 import { getSettings } from './_settings.js'
 import { createHash } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
     return reply(409, { error: 'claimed' })
   } catch (e) {
     console.error(e)
+    await logError('unduhan', e)
     return reply(500, { error: 'server' })
   }
 }

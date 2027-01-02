@@ -1,3 +1,4 @@
+import { logError } from './_log.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
@@ -14,7 +15,11 @@ export async function POST(request: Request) {
     const user = await getAuth().verifyIdToken(idToken, true).catch(() => null)
     if (!user) return reply(401, { error: 'unauthorized' })
 
-    const body = (await request.json().catch(() => ({}))) as { category?: string; message?: string; orderId?: string }
+    const body = (await request.json().catch(() => ({}))) as { category?: string; message?: string; orderId?: string; downloadError?: string }
+    if (body.downloadError) {
+      await logError('unduhan', String(body.downloadError), user.uid)
+      return reply(200, { ok: true })
+    }
     const message = String(body.message ?? '').trim().slice(0, 1000)
     if (!categories.includes(body.category ?? '') || message.length < 10) return reply(400, { error: 'input' })
 

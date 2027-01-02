@@ -38,6 +38,11 @@ export default function DownloadButton({ doc, fileName, missing }: Props) {
       toast(t('PDF diunduh', 'PDF downloaded'))
     } catch (e) {
       console.error(e)
+      auth.currentUser?.getIdToken().then((token) => fetch('/api/report', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ downloadError: String(e) }),
+      })).catch(console.error)
       toast(t('Gagal membuat PDF. Coba lagi.', 'Failed to create the PDF. Try again.'), 'error')
     } finally {
       setBusy(false)

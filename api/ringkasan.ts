@@ -1,3 +1,4 @@
+import { logError } from './_log.js'
 import { getSettings } from './_settings.js'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
@@ -42,7 +43,9 @@ export async function POST(request: Request) {
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
     })
     if (!res.ok) {
-      console.error(res.status, await res.text())
+      const detail = `Gemini ${res.status}: ${await res.text()}`
+      console.error(detail)
+      await logError('ai', detail, user.uid)
       await refund()
       return reply(502, { error: 'gemini' })
     }
@@ -53,6 +56,7 @@ export async function POST(request: Request) {
     return reply(502, { error: 'empty' })
   } catch (e) {
     console.error(e)
+    await logError('ai', e)
     await refund()
     return reply(502, { error: 'gemini' })
   }

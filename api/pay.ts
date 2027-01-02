@@ -1,3 +1,4 @@
+import { logError } from './_log.js'
 import { getSettings } from './_settings.js'
 import { randomUUID } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
@@ -79,6 +80,7 @@ export async function POST(request: Request) {
     const qrUrl = data.actions?.find((a) => a.name === 'generate-qr-code')?.url
     if (!qrUrl) {
       console.error('Midtrans', data.status_code, data.status_message)
+      await logError('pembayaran', `Midtrans ${data.status_code}: ${data.status_message}`, user.uid)
       await order.update({ status: 'failed' })
       return reply(502, { error: 'midtrans', code: data.status_code })
     }
@@ -86,6 +88,7 @@ export async function POST(request: Request) {
     return reply(200, { orderId, qrUrl })
   } catch (e) {
     console.error(e)
+    await logError('pembayaran', e)
     return reply(500, { error: 'server' })
   }
 }

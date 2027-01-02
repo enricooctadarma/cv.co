@@ -1,3 +1,4 @@
+import { logError } from './_log.js'
 import { createHash } from 'node:crypto'
 import { cert, getApps, initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
@@ -44,6 +45,7 @@ export async function POST(request: Request) {
     return new Response('ok')
   } catch (e) {
     console.error(e)
+    await logError('pembayaran', e)
     return new Response('error', { status: 500 })
   }
 }

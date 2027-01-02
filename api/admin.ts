@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const admins = (process.env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((e) => e.trim())
     if (!admin?.email || !admin.email_verified || !admins.includes(admin.email.toLowerCase())) return reply(403, { error: 'forbidden' })
 
-    const body = (await request.json()) as { action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string; reportId?: string; status?: string; note?: string; settings?: Awaited<ReturnType<typeof getSettings>> }
+    const body = (await request.json()) as { action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string; reportId?: string; status?: string; note?: string; errorId?: string; settings?: Awaited<ReturnType<typeof getSettings>> }
     const { action, uid, from = 0, to = Date.now() } = body
 
     const allUsers = async () => {
@@ -125,6 +125,18 @@ export async function POST(request: Request) {
       }
       await db.doc('settings/app').set(clean)
       await addLog('settings', 'app', JSON.stringify(before), JSON.stringify(clean))
+      return reply(200, { ok: true })
+    }
+
+    if (action === 'errors') {
+      const snap = await db.collection('errors').orderBy('createdAt', 'desc').limit(200).get()
+      return reply(200, { items: snap.docs.map(row) })
+    }
+
+    if (action === 'resolve') {
+      if (!/^[\w-]+$/.test(body.errorId ?? '')) return reply(400, { error: 'input' })
+      await db.doc(`errors/${body.errorId}`).update({ resolved: true })
+      await addLog('resolve', body.errorId!, 'terbuka', 'beres')
       return reply(200, { ok: true })
     }
 

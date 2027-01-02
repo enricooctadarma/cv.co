@@ -36,6 +36,7 @@ export function Footer() {
   return (
     <footer className="p-6 text-center text-xs text-slate-500">
       © {new Date().getFullYear()} All rights reserved. Built by Enrico Octadarma.{' '}
+      <Link to="/syarat" className="underline">{t('Harga, Syarat & Refund', 'Pricing, Terms & Refunds')}</Link>{' · '}
       <Link to="/privasi" className="underline">{t('Kebijakan Privasi', 'Privacy Policy')}</Link>
     </footer>
   )

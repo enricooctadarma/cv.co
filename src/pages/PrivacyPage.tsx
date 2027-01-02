@@ -3,21 +3,21 @@ import { Footer, LangSwitch, ThemeSwitch } from '../components/Controls'
 import { auth } from '../firebase'
 import { useT } from '../i18n'
 
-const site = 'enricohulu.vercel.app'
 const owner = 'Enrico Octadarma'
 const github = 'https://github.com/enricooctadarma'
 
 export default function PrivacyPage() {
   const t = useT()
+  const site = window.location.host
   const home = auth.currentUser ? '/dashboard' : '/'
   const parts = [
-    [t('Data yang disimpan', 'Data we store'), t('Nama, email, dan foto profil akun Google, nama panggilan, umur, dan peran yang kamu isi, serta isi CV dan surat lamaran yang kamu masukkan, termasuk nomor HP, alamat, foto, dan tanda tangan.', 'Your Google account name, email, and profile photo, your nickname, age, and role, plus what you enter in your CV and letters, including phone, address, photo, and signature.')],
-    [t('Kegunaan data', 'How your data is used'), t('Untuk masuk ke akun, menyimpan dokumenmu, menampilkan pratinjau, dan membuat PDF. Data tidak dijual.', 'To sign you in, save your documents, show previews, and create PDFs. Your data is not sold.')],
-    [t('Tempat penyimpanan', 'Where it is stored'), t('Di Google Firebase dan di penyimpanan browser yang kamu pakai.', 'In Google Firebase and in your browser storage.')],
-    [t('Ringkasan AI', 'AI summary'), t('Jika kamu memakai tombol AI, data profesi, pengalaman, pendidikan, dan keahlian dikirim ke Google Gemini.', 'If you use the AI button, your job title, experience, education, and skills are sent to Google Gemini.')],
-    [t('Layanan pihak ketiga', 'Third-party services'), t('Web ini memakai Google Firebase untuk login dan database, Google Gemini untuk ringkasan AI, Google Fonts untuk huruf, dan Vercel untuk hosting. Layanan tersebut punya kebijakan privasi sendiri.', 'This site uses Google Firebase for sign-in and database, Google Gemini for AI summaries, Google Fonts for typefaces, and Vercel for hosting. Each has its own privacy policy.')],
-    [t('Menghapus data', 'Deleting your data'), t('Buka Pengaturan akun lalu pilih hapus akun. File PDF atau cadangan yang sudah kamu unduh tetap ada di perangkatmu.', 'Open Account settings and delete your account. PDFs or backups you downloaded stay on your device.')],
-    [t('Token', 'Tokens'), t('Saldo token disimpan terpisah dari dokumenmu. Saldo dan sidik (hash) email tetap tersimpan setelah akun dihapus, agar token starter tidak bisa diklaim dua kali.', 'Your token balance is stored separately from your documents. The balance and a hash of your email are kept after account deletion, so starter tokens cannot be claimed twice.')],
+    [t('Data yang disimpan', 'Data we store'), t('Nama, email, dan foto profil akun Google; nama panggilan, umur, dan peran; isi CV dan surat lamaran termasuk nomor HP, alamat, foto, dan tanda tangan.', 'Your Google name, email, and photo; nickname, age, and role; your CV and letters, including phone, address, photo, and signature.')],
+    [t('Transaksi dan aktivitas', 'Transactions and activity'), t('Saldo dan riwayat token, pesanan (nomor, paket, nominal, status, waktu), jumlah pemakaian AI, laporan yang kamu kirim, dan catatan error.', 'Token balance and history, orders (ID, pack, amount, status, time), AI usage counts, reports you send, and error logs.')],
+    [t('Kegunaan data', 'How your data is used'), t('Untuk menjalankan akun dan dokumenmu, membuat PDF, memproses pembayaran, membantu saat ada masalah, dan mencegah penyalahgunaan. Data tidak dijual.', 'To run your account and documents, create PDFs, process payments, help with problems, and prevent abuse. Your data is not sold.')],
+    [t('Akses pengelola', 'Admin access'), t('Panel pengelola menampilkan profil, saldo, pesanan, dan laporan, tanpa isi CV atau surat. Pengelola database secara teknis dapat mengakses data tersimpan dan hanya melakukannya bila diperlukan.', 'The admin panel shows profiles, balances, orders, and reports, not CV or letter content. The database owner can technically access stored data and only does so when needed.')],
+    [t('Layanan pihak ketiga', 'Third-party services'), t('Google Firebase (login dan database), Midtrans (pembayaran QRIS), Google Gemini (ringkasan AI: profesi, pengalaman, pendidikan, keahlian), Google Fonts, dan Vercel (hosting). Masing-masing punya kebijakan privasi sendiri.', 'Google Firebase (sign-in and database), Midtrans (QRIS payments), Google Gemini (AI summary: job title, experience, education, skills), Google Fonts, and Vercel (hosting). Each has its own privacy policy.')],
+    [t('Menghapus data', 'Deleting your data'), t('Hapus akun lewat Pengaturan akun. Akun login, profil, CV, dan surat dihapus. Saldo, riwayat token, pesanan, laporan, catatan error dan pemakaian, serta sidik (hash) email masih disimpan untuk pembukuan dan pencegahan penyalahgunaan.', 'Delete your account in Account settings. Your sign-in, profile, CVs, and letters are deleted. Balance, token history, orders, reports, error and usage logs, and a hash of your email are kept for bookkeeping and abuse prevention.')],
+    [t('Hak kamu', 'Your rights'), t('Kamu bisa meminta akses, perbaikan, atau penghapusan data lewat menu Laporkan masalah atau kontak di bawah.', 'You can ask to access, correct, or delete your data through Report a problem or the contact below.')],
   ]
 
   return (
@@ -33,7 +33,7 @@ export default function PrivacyPage() {
           <p className="mt-2 text-sm text-teal-100">
             {t(`Berlaku untuk ${site}, dikelola oleh ${owner}.`, `Applies to ${site}, run by ${owner}.`)}
           </p>
-          <p className="mt-1 text-xs text-teal-100">{t('Terakhir diperbarui: 1 Januari 2027', 'Last updated: January 1, 2027')}</p>
+          <p className="mt-1 text-xs text-teal-100">{t('Terakhir diperbarui: 2 Januari 2027', 'Last updated: January 2, 2027')}</p>
         </div>
 
         {parts.map(([title, text]) => (
