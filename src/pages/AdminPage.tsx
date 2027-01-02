@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import { Badge, button, card, date, field, Note, rupiah, Segmented } from '../components/AdminUi'
 import { ThemeSwitch } from '../components/Controls'
 import { confirmDelete, confirmDialog, Modal, toast } from '../components/Feedback'
 import { auth } from '../firebase'
@@ -10,10 +11,6 @@ type Summary = { totalUsers: number; newUsers: number; revenue: number; download
 type User = { uid: string; email: string; name: string; role: string; balance: number; disabled: boolean; created: number; lastLogin: number }
 type Detail = { tokens: { id: string; type: string; amount: number; at: number }[]; orders: Order[] }
 
-const card = 'rounded-2xl border border-slate-200 bg-white p-4'
-const button = 'rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs'
-const rupiah = (n: number) => `Rp${n.toLocaleString('id-ID')}`
-const date = (n: number) => (n ? new Date(n).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) : '-')
 const day = (n: number) => new Date(n).toLocaleDateString('en-CA')
 
 export async function api<T>(body: object): Promise<T> {
@@ -26,34 +23,26 @@ export async function api<T>(body: object): Promise<T> {
   return res.json()
 }
 
-function Chart({ title, points, format }: { title: string; points: [string, number][]; format: (n: number) => string }) {
-  const max = Math.max(1, ...points.map((p) => p[1]))
+function Orders({ title, orders }: { title: string; orders: Order[] }) {
   return (
-    <div className={card}>
-      <h2 className="mb-3 text-sm font-bold">{title}</h2>
-      <div className="flex h-32 items-end gap-0.5 overflow-x-auto">
-        {points.map(([label, value]) => (
-          <div key={label} title={`${label}: ${format(value)}`} className="min-w-1.5 flex-1 rounded-t bg-teal-600" style={{ height: `${Math.max(2, (value / max) * 100)}%` }} />
-        ))}
-      </div>
-      <p className="mt-2 flex justify-between text-xs text-slate-500"><span>{points[0]?.[0]}</span><span>{points.at(-1)?.[0]}</span></p>
-    </div>
+    <section className={card}>
+      <h2 className="mb-2 font-bold">{title}</h2>
+      {!orders.length && <p className="text-slate-500">Belum ada.</p>}
+      {orders.map((o) => (
+        <div key={o.id} className="flex items-center gap-3 border-t border-slate-100 py-3">
+          <div className="mr-auto min-w-0">
+            <p className="truncate font-medium">{o.email ?? `${o.tokens} token`}</p>
+            <p className="text-xs text-slate-500">{date(o.createdAt)}</p>
+          </div>
+          <span className="whitespace-nowrap font-bold">{rupiah(o.price)}</span>
+          <Badge text={o.status} />
+        </div>
+      ))}
+    </section>
   )
 }
 
-function Orders({ title, orders }: { title: string; orders: Order[] }) {
-  return (
-    <div className={card}>
-      <h2 className="mb-2 text-sm font-bold">{title}</h2>
-      {!orders.length && <p className="text-sm text-slate-500">Belum ada.</p>}
-      {orders.map((o) => (
-        <div key={o.id} className="flex flex-wrap justify-between gap-2 border-t border-slate-100 py-2 text-sm">
-          <span className="break-all">{o.email ?? date(o.createdAt)}</span><span>{rupiah(o.price)}</span><span className="font-medium">{o.status}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
+const ranges = [['0', 'Hari ini'], ['6', '7 hari'], ['29', '30 hari']] as const
 
 function Overview() {
   const [from, setFrom] = useState(day(Date.now() - 6 * 864e5))
@@ -62,6 +51,7 @@ function Overview() {
   const [error, setError] = useState('')
   const start = new Date(`${from}T00:00`).getTime()
   const end = new Date(`${to}T23:59:59`).getTime()
+  const active = to === day(Date.now()) ? ranges.find(([back]) => from === day(Date.now() - Number(back) * 864e5))?.[0] ?? '' : ''
 
   useEffect(() => {
     let current = true
@@ -71,32 +61,35 @@ function Overview() {
     return () => { current = false }
   }, [start, end])
 
-  const days: string[] = []
-  for (let n = start; n <= end && days.length < 92; n += 864e5) days.push(day(n))
-  const series = (items: [number, number][]) => days.map((d): [string, number] => [d, items.filter((i) => day(i[0]) === d).reduce((s, i) => s + i[1], 0)])
+  const stats = (list: [string, string | number][]) => (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {list.map(([label, value]) => (
+        <div key={label} className={card}>
+          <p className="text-xs font-medium text-slate-500">{label}</p>
+          <p className="mt-1 break-words text-2xl font-bold">{value}</p>
+        </div>
+      ))}
+    </div>
+  )
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        {([['Hari ini', 0], ['7 hari', 6], ['30 hari', 29]] as const).map(([label, back]) => (
-          <button key={label} type="button" className={button} onClick={() => { setFrom(day(Date.now() - back * 864e5)); setTo(day(Date.now())) }}>{label}</button>
-        ))}
-        <input type="date" aria-label="Dari tanggal" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className={button} />
-        <input type="date" aria-label="Sampai tanggal" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} className={button} />
+      <div className={`${card} flex flex-wrap items-center justify-between gap-3`}>
+        <Segmented options={ranges} value={active} onChange={(back) => { setFrom(day(Date.now() - Number(back) * 864e5)); setTo(day(Date.now())) }} />
+        <div className="flex flex-wrap items-center gap-2">
+          <input type="date" aria-label="Dari tanggal" value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} className={field} />
+          <span className="text-slate-500">sampai</span>
+          <input type="date" aria-label="Sampai tanggal" value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} className={field} />
+        </div>
       </div>
-      {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : !data ? <p className="text-sm text-slate-500">Memuat...</p> : (
+      {error ? <p role="alert" className="text-sm text-red-600">{error}</p> : !data ? <Note>Memuat...</Note> : (
         <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-            {[['Total user', data.totalUsers], ['User baru', data.newUsers], ['Omzet', rupiah(data.revenue)], ['Unduhan PDF', data.downloads], ['Token terpakai', data.tokensUsed], ['AI hari ini', data.aiToday], ['Laporan belum selesai', data.openReports]].map(([k, v]) => (
-              <div key={k} className={card}><p className="text-xs text-slate-500">{k}</p><p className="text-2xl font-bold">{v}</p></div>
-            ))}
+          {stats([['Omzet', rupiah(data.revenue)], ['User baru', data.newUsers], ['Unduhan PDF', data.downloads], ['Token terpakai', data.tokensUsed]])}
+          {stats([['Total user', data.totalUsers], ['AI hari ini', data.aiToday], ['Laporan belum selesai', data.openReports]])}
+          <div className="grid items-start gap-3 xl:grid-cols-2">
+            <Orders title="Transaksi terbaru" orders={data.recent} />
+            <Orders title="Pesanan pending atau gagal" orders={data.problems} />
           </div>
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Chart title="Pemasukan per hari" format={rupiah} points={series(data.paid.map((p) => [p.at, p.price]))} />
-            <Chart title="User baru per hari" format={String} points={series(data.joined.map((at) => [at, 1]))} />
-          </div>
-          <Orders title="Transaksi terbaru" orders={data.recent} />
-          <Orders title="Pesanan pending atau gagal" orders={data.problems} />
         </>
       )}
     </div>
@@ -133,23 +126,30 @@ function Users() {
   }
 
   if (error) return <p role="alert" className="text-sm text-red-600">{error}</p>
-  if (!users) return <p className="text-sm text-slate-500">Memuat...</p>
+  if (!users) return <Note>Memuat...</Note>
   const found = users.filter((u) => `${u.name} ${u.email}`.toLowerCase().includes(search.toLowerCase()))
 
   return (
     <div className="space-y-3">
-      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama atau email" aria-label="Cari pengguna" className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm" />
+      <div className="flex items-center gap-3">
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari nama atau email" aria-label="Cari pengguna" className={`${field} w-full`} />
+        <span className="whitespace-nowrap text-xs text-slate-500">{found.length} user</span>
+      </div>
+      {!found.length && <Note>Tidak ada user yang cocok.</Note>}
       {found.map((u) => (
-        <div key={u.uid} className={`${card} flex flex-wrap items-center gap-3 text-sm`}>
-          <div className="mr-auto min-w-0">
-            <p className="font-bold">{u.name} {u.disabled && <span className="text-xs text-red-600">Diblokir</span>}</p>
+        <div key={u.uid} className={`${card} flex flex-wrap items-center gap-4`}>
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-teal-50 font-bold uppercase">{u.name.charAt(0)}</span>
+          <div className="mr-auto min-w-0 flex-1 basis-52">
+            <p className="flex flex-wrap items-center gap-2 font-bold">{u.name} <Badge text={u.disabled ? 'Diblokir' : 'Aktif'} /></p>
             <p className="break-all text-xs text-slate-500">{u.email} · {u.role}</p>
             <p className="text-xs text-slate-500">Daftar {date(u.created)} · Login {date(u.lastLogin)}</p>
           </div>
           <span className="font-bold">{u.balance} token</span>
-          <button type="button" className={button} onClick={() => show(u)}>Detail</button>
-          <button type="button" className={button} onClick={() => act(u, u.disabled ? 'unblock' : 'block')}>{u.disabled ? 'Buka blokir' : 'Blokir'}</button>
-          <button type="button" className={`${button} text-red-600`} onClick={() => act(u, 'delete')}>Hapus</button>
+          <div className="flex gap-2">
+            <button type="button" className={button} onClick={() => show(u)}>Detail</button>
+            <button type="button" className={button} onClick={() => act(u, u.disabled ? 'unblock' : 'block')}>{u.disabled ? 'Buka blokir' : 'Blokir'}</button>
+            <button type="button" className={`${button} text-red-600`} onClick={() => act(u, 'delete')}>Hapus</button>
+          </div>
         </div>
       ))}
       {open && (
@@ -171,26 +171,38 @@ function Users() {
 }
 
 const tabs = ['Ringkasan', 'Pengguna', 'Token', 'Transaksi', 'Laporan', 'Pengaturan', 'Sistem', 'Log admin'] as const
+const pages = { Ringkasan: Overview, Pengguna: Users, Token: Tokens, Transaksi: Transactions, Laporan: Reports, Pengaturan: SettingsForm, Sistem: System, 'Log admin': Logs }
 
 export default function AdminPage() {
   const [tab, setTab] = useState<(typeof tabs)[number]>('Ringkasan')
   const [menu, setMenu] = useState(false)
+  const Page = pages[tab]
+  const brand = <Link to="/dashboard" className="text-lg font-bold">CV.Enrico <span className="text-teal-700">Admin</span></Link>
   return (
     <div className="min-h-screen bg-slate-100 text-slate-800 md:flex">
-      <header className="flex items-center justify-between p-4 md:hidden">
+      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white p-3 md:hidden">
         <button type="button" aria-label="Menu" aria-expanded={menu} className={button} onClick={() => setMenu(!menu)}>☰</button>
-        <span className="font-bold">Admin · {tab}</span>
+        {brand}
         <ThemeSwitch />
       </header>
-      <nav className={`${menu ? 'block' : 'hidden'} space-y-1 border-slate-200 bg-white p-4 md:block md:w-52 md:shrink-0 md:border-r`}>
-        <p className="mb-3 hidden font-bold md:block">CV.Enrico Admin</p>
-        {tabs.map((name) => (
-          <button key={name} type="button" onClick={() => { setTab(name); setMenu(false) }} className={`block w-full rounded-xl px-3 py-2 text-left text-sm font-medium ${tab === name ? 'bg-teal-700 text-white' : ''}`}>{name}</button>
-        ))}
-        <Link to="/dashboard" className="block px-3 py-2 text-sm">← Web utama</Link>
-        <div className="hidden pt-3 md:block"><ThemeSwitch /></div>
-      </nav>
-      <main className="min-w-0 flex-1 p-4">{tab === 'Ringkasan' ? <Overview /> : tab === 'Pengguna' ? <Users /> : tab === 'Token' ? <Tokens /> : tab === 'Transaksi' ? <Transactions /> : tab === 'Laporan' ? <Reports /> : tab === 'Pengaturan' ? <SettingsForm /> : tab === 'Sistem' ? <System /> : <Logs />}</main>
+      <aside className={`${menu ? 'block' : 'hidden'} border-slate-200 bg-white p-4 md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-r`}>
+        <div className="mb-6 hidden px-3 pt-1 md:block">{brand}</div>
+        <nav className="space-y-1">
+          {tabs.map((name) => (
+            <button key={name} type="button" aria-current={tab === name ? 'page' : undefined} onClick={() => { setTab(name); setMenu(false) }}
+              className={`block w-full rounded-xl px-3 py-2.5 text-left text-sm font-medium ${tab === name ? 'bg-teal-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>
+              {name}
+            </button>
+          ))}
+        </nav>
+        <div className="mt-auto hidden pt-4 md:block"><ThemeSwitch /></div>
+      </aside>
+      <main className="min-w-0 flex-1 p-4 md:p-8">
+        <div className="mx-auto max-w-5xl space-y-5">
+          <h1 className="text-2xl font-bold">{tab}</h1>
+          <Page />
+        </div>
+      </main>
     </div>
   )
 }

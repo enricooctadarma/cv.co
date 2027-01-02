@@ -4,6 +4,7 @@ import Feedback from './components/Feedback'
 import Layout from './components/Layout'
 import RouteLoader, { PageLoader } from './components/PageLoader'
 import RequireAuth from './components/RequireAuth'
+import { useAdmin } from './store/useAdmin'
 import { Dashboard, Welcome } from './pages/Home'
 import { usePrefs } from './store/usePrefs'
 import PrivacyPage from './pages/PrivacyPage'
@@ -20,6 +21,13 @@ const load = (page: ReactNode) => (
   <Suspense fallback={<PageLoader />}>{page}</Suspense>
 )
 
+// Bukan admin dilempar ke dashboard, panelnya tidak ikut dimuat
+function AdminOnly({ children }: { children: ReactNode }) {
+  const admin = useAdmin()
+  if (admin === null) return <PageLoader />
+  return admin ? children : <Navigate to="/dashboard" replace />
+}
+
 export default function App() {
   const theme = usePrefs((s) => s.theme)
 
@@ -33,7 +41,7 @@ export default function App() {
         <Route index element={<Welcome />} />
         <Route path="privasi" element={<PrivacyPage />} />
         <Route path="syarat" element={<TermsPage />} />
-        <Route path="admin" element={<RequireAuth>{load(<AdminPage />)}</RequireAuth>} />
+        <Route path="admin" element={<RequireAuth><AdminOnly>{load(<AdminPage />)}</AdminOnly></RequireAuth>} />
         <Route element={<RequireAuth><Layout /></RequireAuth>}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="cv/:id" element={load(<EditorPage />)} />

@@ -38,3 +38,42 @@ export async function POST(request: Request) {
     return reply(500, { error: 'server' })
   }
 }
+
+async function currentUser(request: Request) {
+  const key = process.env.FIREBASE_SERVICE_ACCOUNT
+  if (!key) throw new Error('no-key')
+  if (!getApps().length) initializeApp({ credential: cert(JSON.parse(key)) })
+  const idToken = request.headers.get('authorization')?.replace('Bearer ', '') ?? ''
+  return getAuth().verifyIdToken(idToken, true).catch(() => null)
+}
+
+// Laporan milik user beserta balasan admin. Catatan internal tidak dikirim.
+export async function GET(request: Request) {
+  try {
+    const user = await currentUser(request)
+    if (!user) return reply(401, { error: 'unauthorized' })
+    const snap = await getFirestore().collection('reports').where('uid', '==', user.uid).get()
+    const items = snap.docs.map((d) => {
+      const x = d.data()
+      return { id: d.id, category: x.category, message: x.message, status: x.status, reply: x.reply ?? '', unread: !!x.unread, createdAt: x.createdAt?.toMillis() ?? 0 }
+    }).sort((a, b) => b.createdAt - a.createdAt).slice(0, 20)
+    return reply(200, { items })
+  } catch (e) {
+    console.error(e)
+    return reply(500, { error: 'server' })
+  }
+}
+
+// Tandai semua balasan sudah dibaca
+export async function PATCH(request: Request) {
+  try {
+    const user = await currentUser(request)
+    if (!user) return reply(401, { error: 'unauthorized' })
+    const snap = await getFirestore().collection('reports').where('uid', '==', user.uid).get()
+    await Promise.all(snap.docs.filter((d) => d.data().unread).map((d) => d.ref.update({ unread: false })))
+    return reply(200, { ok: true })
+  } catch (e) {
+    console.error(e)
+    return reply(500, { error: 'server' })
+  }
+}

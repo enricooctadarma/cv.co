@@ -25,8 +25,9 @@ export async function POST(request: Request) {
     const admins = (process.env.ADMIN_EMAILS ?? '').toLowerCase().split(',').map((e) => e.trim())
     if (!admin?.email || !admin.email_verified || !admins.includes(admin.email.toLowerCase())) return reply(403, { error: 'forbidden' })
 
-    const body = (await request.json()) as { action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string; reportId?: string; status?: string; note?: string; errorId?: string; settings?: Awaited<ReturnType<typeof getSettings>> }
+    const body = (await request.json()) as { reply?: string; action: string; uid?: string; from?: number; to?: number; email?: string; amount?: number; reason?: string; orderId?: string; reportId?: string; status?: string; note?: string; errorId?: string; settings?: Awaited<ReturnType<typeof getSettings>> }
     const { action, uid, from = 0, to = Date.now() } = body
+    if (action === 'me') return reply(200, { admin: true })
 
     const allUsers = async () => {
       const users: UserRecord[] = []
@@ -106,7 +107,12 @@ export async function POST(request: Request) {
       const ref = db.doc(`reports/${body.reportId}`)
       const before = (await ref.get()).data()
       if (!before) return reply(404, { error: 'report' })
-      await ref.update({ status, note: String(body.note ?? '').slice(0, 1000) })
+      const answer = String(body.reply ?? '').trim().slice(0, 1000)
+      await ref.update({
+        status, note: String(body.note ?? '').slice(0, 1000), reply: answer,
+        // Balasan baru atau yang diubah muncul lagi sebagai notifikasi
+        ...(answer !== (before.reply ?? '') && { unread: !!answer }),
+      })
       await addLog('report', body.reportId!, before.status, status)
       return reply(200, { ok: true })
     }

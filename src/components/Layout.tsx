@@ -6,7 +6,9 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { auth, db } from '../firebase'
 import { useT } from '../i18n'
 import { logout, useSync } from '../sync'
+import { useAdmin } from '../store/useAdmin'
 import { useDisplayName } from '../store/useProfile'
+import { useReplies, useWatchReplies } from '../store/useReplies'
 import { Footer, LangSwitch, ThemeSwitch } from './Controls'
 import Onboarding from './Onboarding'
 
@@ -19,6 +21,9 @@ export default function Layout() {
   const t = useT()
   const user = auth.currentUser
   const name = useDisplayName()
+  const admin = useAdmin()
+  const { unread } = useReplies()
+  useWatchReplies()
   const editing = /^\/(cv|surat)\//.test(pathname)
   const settings = useSettings()
   const menu = useRef<HTMLDetailsElement>(null)
@@ -56,14 +61,22 @@ export default function Layout() {
             <LangSwitch />
             <ThemeSwitch />
             <details ref={menu} key={pathname} className="relative">
-              <summary aria-label={t('Menu akun', 'Account menu')} className="flex cursor-pointer list-none">{avatar}</summary>
+              <summary aria-label={t('Menu akun', 'Account menu')} className="relative flex cursor-pointer list-none">
+                {avatar}
+                {unread > 0 && <span className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-white bg-red-500" />}
+              </summary>
               <div className="absolute right-0 mt-3 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
                 <p className="truncate px-3 pt-2 text-sm font-bold">{name}</p>
                 <p className="mb-2 truncate border-b border-slate-100 px-3 pb-2 text-xs text-slate-500">{user?.email}</p>
                 <Link to="/dashboard" className={`${item} hover:bg-slate-100`}>{t('Beranda', 'Dashboard')}</Link>
+                <Link to="/lapor" className={`${item} flex items-center justify-between hover:bg-slate-100`}>
+                  {t('Notifikasi', 'Notifications')}
+                  {unread > 0 && <span className="rounded-full bg-red-500 px-2 text-xs font-bold text-white">{unread}</span>}
+                </Link>
                 <Link to="/token" className={`${item} hover:bg-slate-100`}>{t('Token', 'Tokens')}</Link>
                 <Link to="/lapor" className={`${item} hover:bg-slate-100`}>{t('Laporkan masalah', 'Report a problem')}</Link>
                 <Link to="/akun" className={`${item} hover:bg-slate-100`}>{t('Pengaturan akun', 'Account settings')}</Link>
+                {admin && <Link to="/admin" className={`${item} text-teal-700 hover:bg-slate-100`}>{t('Panel admin', 'Admin panel')}</Link>}
                 <button type="button" onClick={() => logout().then(() => { if (!auth.currentUser) toast(t('Berhasil keluar', 'Signed out')) }).catch(() => toast(t('Gagal keluar', 'Sign out failed'), 'error'))} className={`${item} text-red-600 hover:bg-red-50`}>{t('Keluar', 'Sign out')}</button>
               </div>
             </details>

@@ -8,6 +8,7 @@ import { useT } from '../i18n'
 import { roleLabel } from '../roles'
 import { docPath, maxDocs, modified, useDocs, type Doc } from '../store/useDocs'
 import { useDisplayName, useProfile } from '../store/useProfile'
+import { useReplies } from '../store/useReplies'
 
 export function Welcome() {
   const t = useT()
@@ -68,6 +69,7 @@ export function Dashboard() {
   const name = useDisplayName()
   const role = useProfile((s) => s.profile?.role)
   const { docs, add, patch, remove } = useDocs()
+  const { unread } = useReplies()
   const [filter, setFilter] = useState<'all' | Doc['kind']>('all')
   const [modal, setModal] = useState<Doc['kind'] | null>(null)
   // Selama modal dokumen baru terbuka, riwayat ditahan supaya draf baru tidak muncul duluan
@@ -105,6 +107,12 @@ export function Dashboard() {
 
   return (
     <div className="fade-up mx-auto max-w-5xl space-y-6 py-6">
+      {unread > 0 && (
+        <Link to="/lapor" className="flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm font-medium text-amber-700">
+          <span>{t(`Ada ${unread} balasan baru dari admin untuk laporanmu.`, `You have ${unread} new admin ${unread > 1 ? 'replies' : 'reply'} to your reports.`)}</span>
+          <span className="whitespace-nowrap font-bold">{t('Lihat', 'View')} →</span>
+        </Link>
+      )}
       <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-teal-800 to-slate-900 p-8 text-white">
         <div className="mr-auto">
           {role && <p className="mb-2 inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-medium">{roleLabel(role, t)}</p>}
