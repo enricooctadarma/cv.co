@@ -29,8 +29,24 @@ export function useDisplayName() {
   return name ?? auth.currentUser?.displayName ?? ''
 }
 
+const wallet = async (body?: object) =>
+  fetch('/api/wallet', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body),
+  })
+
+// Starter dicatat per email di server, jadi akun yang dihapus lalu dibuat lagi tidak berhak
+export async function starterAvailable() {
+  const snap = await getDoc(doc(db, 'wallets', auth.currentUser!.uid))
+  if (snap.data()?.starterClaimed) return false
+  const res = await wallet({ check: true })
+  if (!res.ok) throw new Error(String(res.status))
+  return !!(await res.json()).eligible
+}
+
 export async function claimStarter() {
-  const res = await fetch('/api/wallet', { method: 'POST', headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}` } })
+  const res = await wallet()
   if (res.ok) return 'ok' as const
   if (res.status === 409) return 'claimed' as const
   throw new Error(String(res.status))

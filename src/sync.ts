@@ -1,5 +1,5 @@
-import { deleteUser, GoogleAuthProvider, reauthenticateWithPopup, signOut } from 'firebase/auth'
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore'
+import { signOut } from 'firebase/auth'
+import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { confirmDialog, toast } from './components/Feedback'
 import { auth, db } from './firebase'
@@ -102,15 +102,14 @@ export async function logout() {
 export async function deleteAccount() {
   const user = auth.currentUser
   if (!user) return
-  await reauthenticateWithPopup(user, new GoogleAuthProvider())
-  stopSync()
+  stopSync() // supaya tidak ada simpan otomatis yang membuat data lagi
   try {
-    await deleteDoc(doc(db, 'users', user.uid, 'profile', 'info'))
-    await deleteDoc(ref(user.uid))
-    await deleteUser(user)
+    const res = await fetch('/api/account', { method: 'DELETE', headers: { Authorization: `Bearer ${await user.getIdToken()}` } })
+    if (!res.ok) throw new Error(String(res.status))
   } catch (e) {
     await startSync(user.uid)
     throw e
   }
   clearLocal()
+  await signOut(auth)
 }

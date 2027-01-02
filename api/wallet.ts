@@ -7,7 +7,7 @@ const STARTER = 100
 const COST = 10 // token per unduhan
 const reply = (status: number, body: object) => Response.json(body, { status })
 
-// Tanpa body: klaim token starter. Dengan { doc }: potong token untuk unduhan.
+// Tanpa body: klaim token starter. { check }: cek hak klaim. { doc }: potong token untuk unduhan.
 export async function POST(request: Request) {
   try {
     const key = process.env.FIREBASE_SERVICE_ACCOUNT
@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
     const db = getFirestore()
     const wallet = db.doc(`wallets/${user.uid}`)
-    const body = (await request.json().catch(() => ({}))) as { doc?: string }
+    const body = (await request.json().catch(() => ({}))) as { doc?: string; check?: boolean }
 
     if (body.doc) {
       const paid = await db.runTransaction(async (tx) => {
@@ -35,13 +35,23 @@ export async function POST(request: Request) {
 
     // Dicatat per email (di-hash), jadi hapus akun lalu daftar lagi tidak dapat token baru
     const claim = db.doc(`starterClaims/${createHash('sha256').update(user.email.toLowerCase()).digest('hex')}`)
+    // Tandai di dompet supaya tombol klaim tidak ditawarkan lagi
+    const markClaimed = () => wallet.set({ starterClaimed: true }, { merge: true })
+    if (body.check) {
+      const used = (await claim.get()).exists
+      if (used) await markClaimed()
+      return reply(200, { eligible: !used })
+    }
+
     const claimed = await db.runTransaction(async (tx) => {
       if ((await tx.get(claim)).exists) return false
       tx.create(claim, { at: FieldValue.serverTimestamp() })
       tx.set(wallet, { balance: FieldValue.increment(STARTER), starterClaimed: true }, { merge: true })
       return true
     })
-    return claimed ? reply(200, { ok: true }) : reply(409, { error: 'claimed' })
+    if (claimed) return reply(200, { ok: true })
+    await markClaimed()
+    return reply(409, { error: 'claimed' })
   } catch (e) {
     console.error(e)
     return reply(500, { error: 'server' })

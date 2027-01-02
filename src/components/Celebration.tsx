@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
 
-const colors = ['#0d9488', '#f59e0b', '#ec4899', '#6366f1', '#10b981']
+const colors = ['#0f766e', '#14b8a6', '#99f6e4', '#f59e0b', '#fcd34d']
 
 // Efek berhasil satu layar penuh: ledakan, hujan konfeti, dan angka yang naik ke 100
 export default function Celebration({ onClose }: { onClose: () => void }) {

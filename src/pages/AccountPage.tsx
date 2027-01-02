@@ -1,9 +1,11 @@
 import Select from '../components/Select'
-import type { ChangeEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
 import { LangSwitch, ThemeSwitch } from '../components/Controls'
-import { confirmDelete, confirmDialog, promptDialog, toast } from '../components/Feedback'
+import { confirmDelete, confirmDialog, Modal, toast } from '../components/Feedback'
 import { auth } from '../firebase'
 import { useT } from '../i18n'
+import { roleKey, roleLabel, roles } from '../roles'
 import { fromLegacy, maxDocs, useDocs } from '../store/useDocs'
 import { papers, usePrefs, type Lang, type Paper } from '../store/usePrefs'
 import { saveProfile, useDisplayName, useProfile } from '../store/useProfile'
@@ -30,6 +32,57 @@ function read(text: string) {
   return { docs: fromLegacy({ cv: cv.data, cvs: cv, letter, prefs }), prefs }
 }
 
+const input = 'mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900'
+
+function EditProfile({ onClose }: { onClose: () => void }) {
+  const t = useT()
+  const profile = useProfile((s) => s.profile)
+  const saved = roleKey(profile?.role)
+  const custom = !!saved && !(saved in roles)
+  const [name, setName] = useState(profile?.name ?? auth.currentUser?.displayName?.split(' ')[0] ?? '')
+  const [age, setAge] = useState(String(profile?.age ?? ''))
+  const [role, setRole] = useState(custom ? 'other' : saved || 'student')
+  const [other, setOther] = useState(custom ? saved : '')
+  const [busy, setBusy] = useState(false)
+  const finalRole = role === 'other' ? other.trim() : role
+
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!name.trim() || !finalRole) return toast(t('Lengkapi nama dan peranmu', 'Fill in your name and role'), 'info')
+    setBusy(true)
+    try {
+      await saveProfile({ name: name.trim(), age: Number(age), role: finalRole })
+      toast(t('Profil diperbarui', 'Profile updated'))
+      onClose()
+    } catch {
+      toast(t('Gagal memperbarui profil', 'Failed to update your profile'), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal title={t('Ubah profil', 'Edit profile')} onClose={onClose}>
+      <form onSubmit={save} className="space-y-3 text-sm">
+        <label className="block">{t('Nama panggilan', 'Nickname')}<input required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} className={input} /></label>
+        <label className="block">{t('Umur', 'Age')}<input required type="number" min={13} max={100} value={age} onChange={(e) => setAge(e.target.value)} className={input} /></label>
+        <div>
+          {t('Peran', 'Role')}
+          <Select aria-label={t('Peran', 'Role')} value={role} onChange={(e) => setRole(e.target.value)} className="w-full">
+            {Object.entries(roles).map(([key, pair]) => <option key={key} value={key}>{t(...pair)}</option>)}
+            <option value="other">{t('Lainnya', 'Other')}</option>
+          </Select>
+          {role === 'other' && <input required maxLength={40} aria-label={t('Tulis peranmu', 'Your role')} placeholder={t('Tulis peranmu', 'Type your role')} value={other} onChange={(e) => setOther(e.target.value)} className={input} />}
+        </div>
+        <div className="flex justify-end gap-2 pt-1">
+          <button type="button" onClick={onClose} className={button}>{t('Batal', 'Cancel')}</button>
+          <button type="submit" disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">{busy ? t('Menyimpan...', 'Saving...') : t('Simpan', 'Save')}</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
 export default function AccountPage() {
   const t = useT()
   const user = auth.currentUser
@@ -46,16 +99,8 @@ export default function AccountPage() {
     [t('Penyimpanan', 'Storage'), `${size} KB / 1 MB`],
   ]
 
-  const rename = async () => {
-    const next = await promptDialog(t('Ganti nama tampilan', 'Change display name'), name)
-    if (!next || !profile) return
-    try {
-      await saveProfile({ ...profile, name: next.slice(0, 30) })
-      toast(t('Nama diperbarui', 'Name updated'))
-    } catch {
-      toast(t('Gagal memperbarui nama', 'Failed to update name'), 'error')
-    }
-  }
+  const navigate = useNavigate()
+  const [editing, setEditing] = useState(false)
 
   const prefer = (change: { paper?: Paper; cvLang?: Lang }) => {
     set(change)
@@ -63,9 +108,10 @@ export default function AccountPage() {
   }
 
   const destroyAccount = async () => {
-    if (!(await confirmDelete(t('Hapus akun beserta semua data? Sisa token, termasuk yang dibeli, akan hangus.', 'Delete your account and all data? Remaining tokens, including purchased ones, will be lost.'), 'HAPUS'))) return
+    if (!(await confirmDelete(t('Hapus akun beserta semua data? Sisa token, termasuk yang dibeli, akan hangus.', 'Delete your account and all data? Remaining tokens, including purchased ones, will be lost.'), t('HAPUS', 'DELETE')))) return
     try {
       await deleteAccount()
+      navigate('/dashboard', { replace: true })
       toast(t('Akun dihapus', 'Account deleted'))
     } catch {
       toast(t('Gagal menghapus akun', 'Failed to delete account'), 'error')
@@ -90,7 +136,7 @@ export default function AccountPage() {
   }
 
   const clear = async () => {
-    if (!(await confirmDelete(t('Hapus semua CV dan surat di akun ini?', 'Delete every CV and letter in this account?'), 'HAPUS'))) return
+    if (!(await confirmDelete(t('Hapus semua CV dan surat di akun ini?', 'Delete every CV and letter in this account?'), t('HAPUS', 'DELETE')))) return
     useDocs.setState({ docs: [] })
     toast(t('Semua dokumen dihapus', 'All documents deleted'))
   }
@@ -102,16 +148,17 @@ export default function AccountPage() {
         <div className="min-w-0">
           <h1 className="text-xl font-bold">{name}</h1>
           <p className="truncate text-sm text-slate-500">{user?.email}</p>
-          {profile && <p className="mt-1 text-xs font-medium text-teal-700">{profile.role}, {profile.age} {t('tahun', 'years old')}</p>}
+          {profile && <p className="mt-1 text-xs font-medium text-teal-700">{roleLabel(profile.role, t)}, {profile.age} {t('tahun', 'years old')}</p>}
         </div>
         <div className="ml-auto flex gap-2">
-          <button type="button" onClick={rename} className={button}>{t('Ganti nama', 'Change name')}</button>
+          <button type="button" onClick={() => setEditing(true)} className={button}>{t('Ubah profil', 'Edit profile')}</button>
           <button type="button" onClick={logout} className={button}>{t('Keluar', 'Sign out')}</button>
         </div>
         <p className="w-full border-t border-slate-100 pt-3 text-xs text-slate-500">
           {t('Bergabung', 'Joined')}: {date(user?.metadata.creationTime)} • {t('Terakhir masuk', 'Last sign in')}: {date(user?.metadata.lastSignInTime)}
         </p>
       </section>
+      {editing && <EditProfile onClose={() => setEditing(false)} />}
       <section className={`${card} grid grid-cols-2 gap-3 sm:grid-cols-4`}>
         {stats.map(([title, value]) => (
           <div key={title}>

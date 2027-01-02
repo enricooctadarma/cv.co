@@ -6,9 +6,10 @@ type Props = {
   children: ReactNode
   className?: string
   'aria-label'?: string
+  small?: boolean
 }
 
-export default function Select({ value, onChange, children, className = '', 'aria-label': ariaLabel }: Props) {
+export default function Select({ value, onChange, children, className = '', 'aria-label': ariaLabel, small }: Props) {
   const id = useId()
   const list = useRef<HTMLDivElement>(null)
   // Baca daftar <option> yang sama seperti <select> biasa
@@ -51,7 +52,7 @@ export default function Select({ value, onChange, children, className = '', 'ari
   return (
     <div className={className.includes('w-full') ? 'mt-1.5 w-full' : 'inline-block'}>
       <button type="button" popoverTarget={id} aria-label={ariaLabel} onClick={(e) => place(e.currentTarget)}
-        className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800">
+        className={`flex w-full cursor-pointer items-center justify-between border border-slate-200 bg-white font-medium text-slate-800 ${small ? 'gap-1.5 rounded-lg px-2 py-1 text-xs' : 'gap-2 rounded-xl px-3 py-2 text-sm'}`}>
         <span className="truncate">{current?.text ?? '-'}</span>
         <span aria-hidden className="text-xs text-slate-400">▼</span>
       </button>

@@ -5,6 +5,7 @@ import DocModal from '../components/DocModal'
 import { confirmDelete, promptDialog, toast } from '../components/Feedback'
 import { Rotating, Typing } from '../components/TextEffects'
 import { useT } from '../i18n'
+import { roleLabel } from '../roles'
 import { docPath, maxDocs, modified, useDocs, type Doc } from '../store/useDocs'
 import { useDisplayName, useProfile } from '../store/useProfile'
 
@@ -117,7 +118,7 @@ export function Dashboard() {
         <div className="mr-auto">
           <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing key={name} texts={[t('Halo', 'Hello'), t('Hai', 'Hi'), t('Selamat datang', 'Welcome')].map((word) => `${word}, ${name}`)} /></h1>
           <p className="mt-2 text-teal-100">{t('Lanjutkan draf atau buat dokumen baru.', 'Continue a draft or create a new document.')}</p>
-          {role && <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-medium">{role}</p>}
+          {role && <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-medium">{roleLabel(role, t)}</p>}
         </div>
         <div className="flex gap-2">
           <button type="button" disabled={full} onClick={() => setModal('cv')} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>

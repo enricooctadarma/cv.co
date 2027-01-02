@@ -8,6 +8,7 @@ import { logout, useSync } from '../sync'
 import { useDisplayName } from '../store/useProfile'
 import { Footer, LangSwitch, ThemeSwitch } from './Controls'
 import Onboarding from './Onboarding'
+import TokenBadge from './TokenBadge'
 
 const item = 'block w-full cursor-pointer rounded-xl px-3 py-2.5 text-left text-sm font-medium'
 const tones = { saved: 'text-emerald-600', saving: 'text-amber-600', error: 'text-red-600' }
@@ -50,7 +51,7 @@ export default function Layout() {
         <div className={`mx-auto flex ${editing ? 'max-w-7xl' : 'max-w-[66rem]'} items-center justify-between gap-2 px-4 py-2.5`}>
           <Link to="/dashboard" className="text-lg font-bold text-slate-900">CV.Enrico</Link>
           <div className="flex items-center justify-end gap-3">
-            {balance !== null && <Link key={balance} to="/token" className="bump whitespace-nowrap rounded-full border border-teal-600 px-3 py-1 text-xs font-bold">{balance} token</Link>}
+            {balance !== null && <TokenBadge balance={balance} />}
             <LangSwitch />
             <ThemeSwitch />
             <details ref={menu} key={pathname} className="relative">

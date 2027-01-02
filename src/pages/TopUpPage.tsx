@@ -1,5 +1,6 @@
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
 import Celebration from '../components/Celebration'
 import { Modal, toast } from '../components/Feedback'
 import { auth, db } from '../firebase'
@@ -8,9 +9,9 @@ import { downloadReceipt } from '../pdf/receiptPdf'
 import { claimStarter } from '../store/useProfile'
 
 const packs = [
-  { name: 'Hemat', tokens: 20, price: 10000 },
-  { name: 'Populer', tokens: 50, price: 20000 },
-  { name: 'Puas', tokens: 100, price: 35000 },
+  { name: ['Hemat', 'Saver'] as const, tokens: 20, price: 10000 },
+  { name: ['Populer', 'Popular'] as const, tokens: 50, price: 20000 },
+  { name: ['Puas', 'Max'] as const, tokens: 100, price: 35000 },
 ]
 
 type Order = { id: string; tokens: number; price: number; status: 'pending' | 'paid' | 'failed'; createdAt?: { toMillis: () => number } }
@@ -18,6 +19,7 @@ type Wallet = { balance: number; starterClaimed: boolean }
 
 export default function TopUpPage() {
   const t = useT()
+  const navigate = useNavigate()
   const [wallet, setWallet] = useState<Wallet | null>(null)
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -148,11 +150,11 @@ export default function TopUpPage() {
       <fieldset className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white">
         <legend className="sr-only">{t('Pilih paket', 'Choose a pack')}</legend>
         {packs.map((p, i) => (
-          <label key={p.name} className={`flex cursor-pointer items-center gap-3 p-4 ${picked === i ? 'bg-teal-50 text-slate-900' : ''}`}>
+          <label key={p.tokens} className={`flex cursor-pointer items-center gap-3 p-4 ${picked === i ? 'bg-teal-50 text-slate-900' : ''}`}>
             <input type="radio" name="pack" checked={picked === i} onChange={() => setPicked(i)} className="accent-teal-700" />
             <span className="flex-1">
               <span className="block font-bold">{p.tokens} token</span>
-              <span className="text-xs text-slate-500">{p.name}, {t(`${p.tokens / 10} unduhan`, `${p.tokens / 10} downloads`)}</span>
+              <span className="text-xs text-slate-500">{t(p.name[0], p.name[1])}, {t(`${p.tokens / 10} unduhan`, `${p.tokens / 10} downloads`)}</span>
             </span>
             <span className="font-medium">Rp{p.price.toLocaleString('id-ID')}</span>
           </label>
@@ -180,7 +182,7 @@ export default function TopUpPage() {
         </section>
       )}
 
-      {celebrate && <Celebration onClose={() => setCelebrate(false)} />}
+      {celebrate && <Celebration onClose={() => navigate('/dashboard')} />}
 
       {receipt && (
         <Modal title={t('Struk pembayaran', 'Payment receipt')} onClose={() => setBill(null)}>

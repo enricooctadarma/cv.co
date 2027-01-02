@@ -95,8 +95,11 @@ html.dark :is(.hover\:border-teal-600):hover { border-color: #2dd4bf; }
 }
 .swap-in { animation: swap-in 0.7s ease backwards; }
 
-@keyframes bump { 40% { scale: 1.25; box-shadow: 0 0 0 6px rgb(245 158 11 / 0.45); } }
-.bump { animation: bump 0.8s ease; }
+@keyframes bump {
+  30% { scale: 1.3; box-shadow: 0 0 0 6px rgb(245 158 11 / 0.55); }
+  60% { scale: 0.95; box-shadow: 0 0 0 11px rgb(245 158 11 / 0); }
+}
+.bump { animation: bump 1s ease 0.2s 2; }
 
 .caret { animation: blink 0.9s step-end infinite; }
 @keyframes blink { 50% { opacity: 0; } }
