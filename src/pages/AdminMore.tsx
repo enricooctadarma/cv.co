@@ -224,16 +224,20 @@ export function Logs() {
 }
 type Report = { id: string; email: string; category: string; message: string; orderId: string; status: string; note: string; reply?: string; createdAt: number }
 
-function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }) {
+function ReportCard({ report, onSaved }: { report: Report; onSaved: () => unknown }) {
   const [note, setNote] = useState(report.note)
   const [answer, setAnswer] = useState(report.reply ?? '')
+  const [saving, setSaving] = useState('')
   const save = async (status: string) => {
+    setSaving(status)
     try {
       await api({ action: 'report', reportId: report.id, status, note, reply: answer })
       toast('Laporan diperbarui')
-      onSaved()
+      await onSaved()
     } catch (e) {
       toast((e as Error).message, 'error')
+    } finally {
+      setSaving('')
     }
   }
   return (
@@ -254,13 +258,10 @@ function ReportCard({ report, onSaved }: { report: Report; onSaved: () => void }
         <textarea rows={1} value={note} onChange={(e) => setNote(e.target.value)} className={`${field} mt-1.5 w-full font-normal`} />
       </label>
       <div className="flex flex-wrap items-center gap-2">
-        <Select aria-label="Status" value={report.status} onChange={(e) => save(e.target.value)}>
-          <option value="baru">baru</option>
-          <option value="diproses">diproses</option>
-          <option value="selesai">selesai</option>
-        </Select>
+        <Segmented options={[['baru', 'Baru'], ['diproses', 'Diproses'], ['selesai', 'Selesai']] as const}
+          value={(saving || report.status) as 'baru' | 'diproses' | 'selesai'} onChange={(next) => { if (!saving && next !== report.status) save(next) }} />
         <a href={`mailto:${report.email}?subject=${encodeURIComponent(`Laporan ${report.category} - CV.Enrico`)}`} className={button}>Balas email</a>
-        <button type="button" onClick={() => save(report.status)} className={`${primary} ml-auto`}>Simpan & kirim</button>
+        <button type="button" disabled={!!saving} onClick={() => save(report.status)} className={`${primary} ml-auto`}>{saving ? 'Menyimpan...' : 'Simpan & kirim'}</button>
       </div>
       </div>
     </details>
