@@ -5,7 +5,9 @@ import { Link, Outlet, useLocation } from 'react-router'
 import { auth, db } from '../firebase'
 import { useT } from '../i18n'
 import { logout, useSync } from '../sync'
+import { useDisplayName } from '../store/useProfile'
 import { Footer, LangSwitch, ThemeSwitch } from './Controls'
+import Onboarding from './Onboarding'
 
 const item = 'block w-full cursor-pointer rounded-xl px-3 py-2.5 text-left text-sm font-medium'
 const tones = { saved: 'text-emerald-600', saving: 'text-amber-600', error: 'text-red-600' }
@@ -15,6 +17,7 @@ export default function Layout() {
   const status = useSync((s) => s.status)
   const t = useT()
   const user = auth.currentUser
+  const name = useDisplayName()
   const editing = /^\/(cv|surat)\//.test(pathname)
   const menu = useRef<HTMLDetailsElement>(null)
   const [balance, setBalance] = useState<number | null>(null)
@@ -47,13 +50,13 @@ export default function Layout() {
         <div className={`mx-auto flex ${editing ? 'max-w-7xl' : 'max-w-[66rem]'} items-center justify-between gap-2 px-4 py-2.5`}>
           <Link to="/dashboard" className="text-lg font-bold text-slate-900">CV.Enrico</Link>
           <div className="flex items-center justify-end gap-3">
-            {balance !== null && <Link to="/token" className="whitespace-nowrap rounded-full border border-teal-600 px-3 py-1 text-xs font-bold">{balance} token</Link>}
+            {balance !== null && <Link key={balance} to="/token" className="bump whitespace-nowrap rounded-full border border-teal-600 px-3 py-1 text-xs font-bold">{balance} token</Link>}
             <LangSwitch />
             <ThemeSwitch />
             <details ref={menu} key={pathname} className="relative">
               <summary aria-label={t('Menu akun', 'Account menu')} className="flex cursor-pointer list-none">{avatar}</summary>
               <div className="absolute right-0 mt-3 w-60 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
-                <p className="truncate px-3 pt-2 text-sm font-bold">{user?.displayName}</p>
+                <p className="truncate px-3 pt-2 text-sm font-bold">{name}</p>
                 <p className="mb-2 truncate border-b border-slate-100 px-3 pb-2 text-xs text-slate-500">{user?.email}</p>
                 <Link to="/dashboard" className={`${item} hover:bg-slate-100`}>{t('Beranda', 'Dashboard')}</Link>
                 <Link to="/token" className={`${item} hover:bg-slate-100`}>{t('Token', 'Tokens')}</Link>
@@ -67,6 +70,7 @@ export default function Layout() {
       </header>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5"><Outlet /></main>
       <Footer />
+      <Onboarding />
     </div>
   )
 }

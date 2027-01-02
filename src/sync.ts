@@ -105,6 +105,7 @@ export async function deleteAccount() {
   await reauthenticateWithPopup(user, new GoogleAuthProvider())
   stopSync()
   try {
+    await deleteDoc(doc(db, 'users', user.uid, 'profile', 'info'))
     await deleteDoc(ref(user.uid))
     await deleteUser(user)
   } catch (e) {

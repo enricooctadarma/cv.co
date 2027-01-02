@@ -1,12 +1,12 @@
 import Select from '../components/Select'
-import { updateProfile } from 'firebase/auth'
-import { useState, type ChangeEvent } from 'react'
+import type { ChangeEvent } from 'react'
 import { LangSwitch, ThemeSwitch } from '../components/Controls'
 import { confirmDelete, confirmDialog, promptDialog, toast } from '../components/Feedback'
 import { auth } from '../firebase'
 import { useT } from '../i18n'
 import { fromLegacy, maxDocs, useDocs } from '../store/useDocs'
 import { papers, usePrefs, type Lang, type Paper } from '../store/usePrefs'
+import { saveProfile, useDisplayName, useProfile } from '../store/useProfile'
 import { deleteAccount, logout } from '../sync'
 
 const button = 'cursor-pointer rounded-lg border border-slate-300 px-4 py-2 text-sm'
@@ -35,7 +35,8 @@ export default function AccountPage() {
   const user = auth.currentUser
   const docs = useDocs((s) => s.docs)
   const { paper, cvLang, set } = usePrefs()
-  const [name, setName] = useState(user?.displayName ?? '')
+  const name = useDisplayName()
+  const profile = useProfile((s) => s.profile)
   const date = (value?: string) => (value ? new Date(value).toLocaleDateString(t('id-ID', 'en-US'), { dateStyle: 'long' }) : '-')
   const size = Math.ceil(new Blob([JSON.stringify(docs)]).size / 1024)
   const stats = [
@@ -47,10 +48,9 @@ export default function AccountPage() {
 
   const rename = async () => {
     const next = await promptDialog(t('Ganti nama tampilan', 'Change display name'), name)
-    if (!next || !user) return
+    if (!next || !profile) return
     try {
-      await updateProfile(user, { displayName: next })
-      setName(next)
+      await saveProfile({ ...profile, name: next.slice(0, 30) })
       toast(t('Nama diperbarui', 'Name updated'))
     } catch {
       toast(t('Gagal memperbarui nama', 'Failed to update name'), 'error')
@@ -102,6 +102,7 @@ export default function AccountPage() {
         <div className="min-w-0">
           <h1 className="text-xl font-bold">{name}</h1>
           <p className="truncate text-sm text-slate-500">{user?.email}</p>
+          {profile && <p className="mt-1 text-xs font-medium text-teal-700">{profile.role}, {profile.age} {t('tahun', 'years old')}</p>}
         </div>
         <div className="ml-auto flex gap-2">
           <button type="button" onClick={rename} className={button}>{t('Ganti nama', 'Change name')}</button>

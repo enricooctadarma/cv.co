@@ -188,16 +188,27 @@ export default function DataPage({ id }: { id: string }) {
   }
 
   const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    const input = e.target
+    const file = input.files?.[0]
     if (!file) return
-    const img = await createImageBitmap(file)
-    const width = Math.min(img.width, img.height * 0.75)
-    const height = width / 0.75
-    const canvas = document.createElement('canvas')
-    canvas.width = 300
-    canvas.height = 400
-    canvas.getContext('2d')!.drawImage(img, (img.width - width) / 2, (img.height - height) / 2, width, height, 0, 0, 300, 400)
-    setValue('photo', canvas.toDataURL('image/jpeg', 0.85))
+    try {
+      const img = await createImageBitmap(file)
+      const width = Math.min(img.width, img.height * 0.75)
+      const height = width / 0.75
+      const canvas = document.createElement('canvas')
+      canvas.width = 300
+      canvas.height = 400
+      const ctx = canvas.getContext('2d')!
+      // JPEG tidak punya transparansi, tanpa ini latar PNG jadi hitam
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, 300, 400)
+      ctx.drawImage(img, (img.width - width) / 2, (img.height - height) / 2, width, height, 0, 0, 300, 400)
+      setValue('photo', canvas.toDataURL('image/jpeg', 0.85))
+    } catch {
+      toast(t('File foto tidak bisa dibaca', 'Could not read that photo'), 'error')
+    } finally {
+      input.value = '' // supaya foto yang sama bisa dipilih lagi
+    }
   }
 
   return (

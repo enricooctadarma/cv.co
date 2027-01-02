@@ -35,7 +35,7 @@ export default function LetterDocument({ data, info, paper = 'A4', lang = 'id', 
     [data.address, data.province, data.postalCode].filter(Boolean).join(', '),
     data.phone,
     data.email,
-    edu ? [edu.major, edu.school].join(' - ').split('|').map((v) => v.trim()).join(', ') : '',
+    edu ? [edu.major, edu.school].filter(Boolean).join(' - ').split('|').map((v) => v.trim()).join(', ') : '',
   ]
   const row = (label: string, value: string) => (
     <View key={label} style={s.row}><Text style={[s.label, { width: (90 * size) / 11 }]}>{label}</Text><Text style={s.value}>: {value}</Text></View>

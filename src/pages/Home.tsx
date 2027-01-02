@@ -4,9 +4,9 @@ import { Footer, LangSwitch, ThemeSwitch } from '../components/Controls'
 import DocModal from '../components/DocModal'
 import { confirmDelete, promptDialog, toast } from '../components/Feedback'
 import { Rotating, Typing } from '../components/TextEffects'
-import { auth } from '../firebase'
 import { useT } from '../i18n'
 import { docPath, maxDocs, modified, useDocs, type Doc } from '../store/useDocs'
+import { useDisplayName, useProfile } from '../store/useProfile'
 
 function SampleCv() {
   const t = useT()
@@ -85,6 +85,8 @@ export function Welcome() {
 
 export function Dashboard() {
   const t = useT()
+  const name = useDisplayName()
+  const role = useProfile((s) => s.profile?.role)
   const { docs, add, patch, remove } = useDocs()
   const [filter, setFilter] = useState<'all' | Doc['kind']>('all')
   const [modal, setModal] = useState<Doc['kind'] | null>(null)
@@ -113,8 +115,9 @@ export function Dashboard() {
     <div className="fade-up mx-auto max-w-5xl space-y-6 py-6">
       <div className="flex flex-wrap items-center gap-4 rounded-3xl bg-gradient-to-r from-teal-800 to-slate-900 p-8 text-white">
         <div className="mr-auto">
-          <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing texts={[t('Halo', 'Hello'), t('Hai', 'Hi'), t('Selamat datang', 'Welcome')].map((word) => `${word}, ${auth.currentUser?.displayName?.split(' ')[0] ?? ''}`)} /></h1>
+          <h1 className="min-h-[1.3em] text-3xl font-bold"><Typing key={name} texts={[t('Halo', 'Hello'), t('Hai', 'Hi'), t('Selamat datang', 'Welcome')].map((word) => `${word}, ${name}`)} /></h1>
           <p className="mt-2 text-teal-100">{t('Lanjutkan draf atau buat dokumen baru.', 'Continue a draft or create a new document.')}</p>
+          {role && <p className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-medium">{role}</p>}
         </div>
         <div className="flex gap-2">
           <button type="button" disabled={full} onClick={() => setModal('cv')} className="whitespace-nowrap rounded-full bg-white px-5 py-2.5 text-sm font-bold text-teal-800 disabled:opacity-40">+ CV</button>

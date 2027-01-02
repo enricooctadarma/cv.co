@@ -1,9 +1,11 @@
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
+import Celebration from '../components/Celebration'
 import { Modal, toast } from '../components/Feedback'
 import { auth, db } from '../firebase'
 import { useT } from '../i18n'
 import { downloadReceipt } from '../pdf/receiptPdf'
+import { claimStarter } from '../store/useProfile'
 
 const packs = [
   { name: 'Hemat', tokens: 20, price: 10000 },
@@ -20,6 +22,7 @@ export default function TopUpPage() {
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [picked, setPicked] = useState(1)
+  const [celebrate, setCelebrate] = useState(false)
 
   useEffect(() => onSnapshot(
     doc(db, 'wallets', auth.currentUser!.uid),
@@ -85,7 +88,7 @@ export default function TopUpPage() {
   // Selama QR terbuka, periksa otomatis tiap 5 detik
   useEffect(() => {
     if (!qr) return
-    const timer = window.setInterval(() => checkStatus(qr.orderId, true), 5000)
+    const timer = window.setInterval(() => { if (Date.now() < qr.until) checkStatus(qr.orderId, true) }, 5000)
     return () => window.clearInterval(timer)
   }, [qr])
   const left = qr ? Math.max(0, Math.round((qr.until - now) / 1000)) : 0
@@ -114,12 +117,9 @@ export default function TopUpPage() {
   const claim = async () => {
     setBusy(true)
     try {
-      const res = await fetch('/api/wallet', { method: 'POST', headers: { Authorization: `Bearer ${await auth.currentUser!.getIdToken()}` } })
-      if (res.ok) toast(t('10 token masuk ke saldomu', '10 tokens added'))
-      else if (res.status === 409) toast(t('Token starter untuk email ini sudah pernah diklaim', 'This email already claimed the starter tokens'), 'error')
-      else throw new Error(`${res.status} ${(await res.text()).slice(0, 150)}`)
-    } catch (e) {
-      alert(String(e))
+      if ((await claimStarter()) === 'ok') setCelebrate(true)
+      else toast(t('Token starter untuk email ini sudah pernah diklaim', 'This email already claimed the starter tokens'), 'error')
+    } catch {
       toast(t('Gagal klaim. Coba lagi.', 'Claim failed. Try again.'), 'error')
     } finally {
       setBusy(false)
@@ -138,9 +138,9 @@ export default function TopUpPage() {
 
       {wallet && !wallet.starterClaimed && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-600 bg-white p-5">
-          <p className="text-sm">{t('Akun baru dapat 10 token, cukup untuk 1 CV atau 1 surat lamaran.', 'New accounts get 10 tokens, enough for 1 CV or 1 cover letter.')}</p>
+          <p className="text-sm">{t('Akun baru dapat 100 token, cukup untuk 10 unduhan.', 'New accounts get 100 tokens, enough for 10 downloads.')}</p>
           <button type="button" onClick={claim} disabled={busy} className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-40">
-            {busy ? t('Mengklaim...', 'Claiming...') : t('Klaim 10 token', 'Claim 10 tokens')}
+            {busy ? t('Mengklaim...', 'Claiming...') : t('Klaim 100 token', 'Claim 100 tokens')}
           </button>
         </div>
       )}
@@ -179,6 +179,8 @@ export default function TopUpPage() {
           ))}
         </section>
       )}
+
+      {celebrate && <Celebration onClose={() => setCelebrate(false)} />}
 
       {receipt && (
         <Modal title={t('Struk pembayaran', 'Payment receipt')} onClose={() => setBill(null)}>

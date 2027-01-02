@@ -4,8 +4,10 @@ import { getAuth } from 'firebase-admin/auth'
 import { FieldValue, getFirestore } from 'firebase-admin/firestore'
 
 const STARTER = 100
+const COST = 10 // token per unduhan
 const reply = (status: number, body: object) => Response.json(body, { status })
 
+// Tanpa body: klaim token starter. Dengan { doc }: potong token untuk unduhan.
 export async function POST(request: Request) {
   try {
     const key = process.env.FIREBASE_SERVICE_ACCOUNT
@@ -19,9 +21,20 @@ export async function POST(request: Request) {
 
     const db = getFirestore()
     const wallet = db.doc(`wallets/${user.uid}`)
+    const body = (await request.json().catch(() => ({}))) as { doc?: string }
+
+    if (body.doc) {
+      const paid = await db.runTransaction(async (tx) => {
+        const balance = (await tx.get(wallet)).data()?.balance ?? 0
+        if (balance < COST) return false
+        tx.update(wallet, { balance: balance - COST })
+        return true
+      })
+      return paid ? reply(200, { ok: true }) : reply(402, { error: 'balance' })
+    }
+
     // Dicatat per email (di-hash), jadi hapus akun lalu daftar lagi tidak dapat token baru
     const claim = db.doc(`starterClaims/${createHash('sha256').update(user.email.toLowerCase()).digest('hex')}`)
-
     const claimed = await db.runTransaction(async (tx) => {
       if ((await tx.get(claim)).exists) return false
       tx.create(claim, { at: FieldValue.serverTimestamp() })
@@ -31,7 +44,6 @@ export async function POST(request: Request) {
     return claimed ? reply(200, { ok: true }) : reply(409, { error: 'claimed' })
   } catch (e) {
     console.error(e)
-    const err = e as { code?: unknown; name?: string }
-    return reply(500, { error: 'server', code: err.code ?? err.name })
+    return reply(500, { error: 'server' })
   }
 }
