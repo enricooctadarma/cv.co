@@ -101,7 +101,13 @@ export default function TopUpPage() {
     }
   }
 
+  // Notifikasi begitu pembayaran pesanan yang sedang dibuka berhasil
+  useEffect(() => {
+    if (open && status === 'paid') toast(t('Pembayaran berhasil', 'Payment successful'))
+  }, [open?.id, status])
+
   const close = () => {
+    if (status === 'paid') toast(t(`Saldo berhasil ditambah ${current?.tokens} token`, `${current?.tokens} tokens added to your balance`))
     setOpen(null)
     setFrozen(null)
   }
